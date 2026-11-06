@@ -14,8 +14,13 @@
 ## Conventions
 - Same as the thesis: Python 3.13, `uv run "zz_FELLOWSHIP PROJECT/<path>"` from the thesis root, `polars` for data, and `statsmodels` / `linearmodels` for regressions. Standard errors are clustered by player unless told otherwise.
 - Each script starts with a docstring giving the question, the equation (if any), the input and the usage line.
-- Plots reuse the thesis style (`../02_eda/plot_style.py`) and save to this project's own `figures/` folders.
+- Plots reuse the thesis style (`../02_eda/plot_style.py`) and save to this project's own figure folders (`02_eda/figures/`; `02_analysis/bunching_figures/` holds only bunching figures, with the `--below` version in `bunching_figures/belowV/`, `02_analysis/hazard_figures/` only hazard figures).
 
 ## Layout
 - `02_eda/`: exploratory figures (`rating_plots.py`: every rating plot, i.e. the rating in a session's last game and the last two digits of ratings; `time_control_mixing.py`: printed tables). Doc: `02_eda/eda.md`.
+- `02_analysis/`: estimates. Folder doc: `02_analysis/analysis.md`.
+  - `bunching.py`: bunching of session-ending ratings above round numbers, all time controls. Options `--gap` (quitting cutoff, minutes), `--width` (bins of interest R … R+width−1) and `--below` (also give R−below … R−1 their own dummies and report the missing mass there; 0 = off). Figures in `02_analysis/bunching_figures/`. Docs: `02_analysis/bunching_analysis.md` (method and parameters), `02_analysis/bunching_results.md` (results across cutoffs and widths).
+  - `stop_hazard.py`: discrete-time hazard of stopping after each game, an RD in the post-game rating at R with player FE. Options `--gap` and `--bw` (bandwidth). Figures in `02_analysis/hazard_figures/`. Docs: `02_analysis/stop_hazard_analysis.md` (method), `02_analysis/stop_hazard_results.md` (results).
+- `future_ideas.md`: robustness checks and extensions not done yet (e.g. other quitting cutoffs).
+- `future_checks.md`: checks and extensions for the stop-hazard model not done yet.
 - `project_overview.md`: the whole project explained for an advisor.
