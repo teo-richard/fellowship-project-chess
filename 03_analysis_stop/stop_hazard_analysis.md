@@ -1,6 +1,6 @@
 # How the stop-hazard analysis works
 
-This note explains the method in `stop_hazard.py`: what it estimates, how, and why each parameter has the value it does. Results are in `stop_hazard_results.md`. Checks and extensions not done yet are in `../future_checks.md`.
+This note explains the method in `stop_hazard.py`: what it estimates, how, and why each parameter has the value it does. Results are in `stop_hazard_results.md`. Checks and extensions not done yet are in `future_checks.md`.
 
 ## The idea
 
@@ -55,7 +55,7 @@ The script reports three columns, so the reader can see what each block of contr
 
 ### Why a linear probability model with player FE
 
-A logit with a million player dummies suffers from the incidental-parameters problem: each player has only a few games, so the player effects are poorly estimated and that biases τ. A linear probability model with fixed effects doesn't have that problem, and τ reads directly as a change in probability. The stop rate in the bandwidth is around 0.31–0.35, well inside (0, 1), where the LPM approximates a nonlinear model well. A conditional logit or cloglog is listed as a check in `../future_checks.md`.
+A logit with a million player dummies suffers from the incidental-parameters problem: each player has only a few games, so the player effects are poorly estimated and that biases τ. A linear probability model with fixed effects doesn't have that problem, and τ reads directly as a change in probability. The stop rate in the bandwidth is around 0.31–0.35, well inside (0, 1), where the LPM approximates a nonlinear model well. A conditional logit or cloglog is listed as a check in `future_checks.md`.
 
 ## How it is computed
 
@@ -68,7 +68,7 @@ A logit with a million player dummies suffers from the incidental-parameters pro
 | Parameter | Value | Why |
 |---|---|---|
 | Quit gap | 10 minutes (`--gap`) | Same session rule as the thesis and the main bunching estimate. Output file names carry `gapNN`. |
-| Bandwidth | d = −15 … 14 (`--bw 15`) | Equal to the bunching's bins of interest (R to R+14). A winning game almost always lands within 15 points of where it started (median win +6, 90th percentile +9), so this covers the players who just crossed R and the players who just missed it. Other bandwidths are a check (`../future_checks.md`). Output file names carry `bwBB`. |
+| Bandwidth | d = −15 … 14 (`--bw 15`) | Equal to the bunching's bins of interest (R to R+14). A winning game almost always lands within 15 points of where it started (median win +6, 90th percentile +9), so this covers the players who just crossed R and the players who just missed it. Other bandwidths are a check (`future_checks.md`). Output file names carry `bwBB`. |
 | Functional form in d | Linear on each side, uniform kernel | Local linear is the standard RD choice (Gelman & Imbens, 2019, warn against high-order polynomials). With 30 integer values of d, a uniform kernel keeps it simple. |
 | Window, round numbers | R−50 … R+49; R = 600, …, 2500, without 1500 | Same as `bunching.py`. 1500 is left out because new accounts start there, so the whole 1450–1549 window is never used. |
 | Game-number dummies | 1 … 19 and 20+ | Few sessions last more than 20 games, so those are pooled into one group. |
@@ -94,15 +94,15 @@ Then each game is kept if its post-game rating is inside one of the 19 windows a
 ## Output
 
 - Printed tables: sample drops, stop rates on each side of R, the three RD columns, the result and game-number coefficients.
-- `hazard_figures/stop_hazard_by_d_d04_gap10_bw15.png`: the stop rate at each d over the full window (−50 … 49), raw and within player (the player's mean removed and the overall mean added back), with linear fits on each side within the bandwidth. This is the hazard version of the bunching figure.
+- `figures/stop_hazard/stop_hazard_by_d_d04_gap10_bw15.png`: the stop rate at each d over the full window (−50 … 49), raw and within player (the player's mean removed and the overall mean added back), with linear fits on each side within the bandwidth. This is the hazard version of the bunching figure.
 
 The script takes about 3 minutes and peaks at about 6.5 GB of memory.
 
 ## Limitations of this first version
 
-- **Both sides of R are affected.** The figure shows the stop rate *dipping* from about d = −8 to −1: players within one win of R keep playing. The local-linear fit on the left follows that dip. So τ compares just above R with a just-below that is itself pushed down. It measures the gap between "just reached R" and "almost there", not the excess over a world without round numbers. A donut or a counterfactual fitted outside ±15 would split the two (`../future_checks.md`).
+- **Both sides of R are affected.** The figure shows the stop rate *dipping* from about d = −8 to −1: players within one win of R keep playing. The local-linear fit on the left follows that dip. So τ compares just above R with a just-below that is itself pushed down. It measures the gap between "just reached R" and "almost there", not the excess over a world without round numbers. A donut or a counterfactual fitted outside ±15 would split the two (`future_checks.md`).
 - **Dynamic selection.** Players who are still in a session at game 10 are a selected group. The game-number dummies and the player fixed effect absorb most of this, but not differences that change within a player over the day.
-- **No heterogeneity yet.** τ is pooled over round numbers and pools. Per-R and per-pool estimates are in `../future_checks.md`.
+- **No heterogeneity yet.** τ is pooled over round numbers and pools. Per-R and per-pool estimates are in `future_checks.md`.
 - **4 days of data** and one quitting rule.
 
 ## References

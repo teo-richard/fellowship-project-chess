@@ -37,8 +37,8 @@ Comparisons, same estimator:
             game sit just below R, so the mass moves to d < 0, not to d = 0..14
 
 Input:  games/all_games_aug2026_dNN.parquet
-Output (in zz_FELLOWSHIP PROJECT/02_analysis/bunching_figures/, suffix _dNN_gapGG_wWW;
-with --below V > 0, in bunching_figures/belowV/ with suffix _dNN_gapGG_wWW_belowV):
+Output (in zz_FELLOWSHIP PROJECT/02_analysis_bunching/figures/, suffix _dNN_gapGG_wWW;
+with --below V > 0, in figures/belowV/ with suffix _dNN_gapGG_wWW_belowV):
   bunching_pooled            counts by d, counterfactual, bins of interest
   bunching_pooled_all        placebo: post-game rating after every game
   bunching_pooled_nonfinal   mirror: post-game rating after non-final games
@@ -48,9 +48,9 @@ with --below V > 0, in bunching_figures/belowV/ with suffix _dNN_gapGG_wWW_below
   Tables are printed.
 
 Usage:
-  uv run "zz_FELLOWSHIP PROJECT/02_analysis/bunching.py"   # main: 10 min, R to R+14
-  uv run "zz_FELLOWSHIP PROJECT/02_analysis/bunching.py" --gap 30 --width 10
-  uv run "zz_FELLOWSHIP PROJECT/02_analysis/bunching.py" --below 15   # also R-15 to R-1
+  uv run "zz_FELLOWSHIP PROJECT/02_analysis_bunching/bunching.py"   # main: 10 min, R to R+14
+  uv run "zz_FELLOWSHIP PROJECT/02_analysis_bunching/bunching.py" --gap 30 --width 10
+  uv run "zz_FELLOWSHIP PROJECT/02_analysis_bunching/bunching.py" --below 15   # also R-15 to R-1
 """
 
 import argparse
@@ -92,8 +92,8 @@ DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
 INTEREST = ARGS.width  # bins of interest d = 0 ... INTEREST - 1
 BELOW = ARGS.below  # bins just below R with their own dummy: d = -BELOW ... -1
 TAG = f"d{DAYS:02d}_gap{QUIT_GAP_MIN}_w{INTEREST}" + (f"_below{BELOW}" if BELOW else "")
-FIG_DIR = Path(__file__).resolve().parent / "bunching_figures"
-if BELOW:  # keep the below-R version's figures apart, e.g. bunching_figures/below15/
+FIG_DIR = Path(__file__).resolve().parent / "figures"
+if BELOW:  # keep the below-R version's figures apart, e.g. figures/below15/
     FIG_DIR = FIG_DIR / f"below{BELOW}"
 
 ROUNDS = [r for r in range(600, 2501, 100) if r != 1500]  # 1500: new accounts start there
@@ -109,7 +109,7 @@ POOLS = ["ultrabullet", "bullet", "blitz", "rapid", "classical"]
 
 
 def rating_pool(tc):
-    """Lichess rating pool from a 'base+inc' time-control string (as in 02_eda/time_control_mixing.py)."""
+    """Lichess rating pool from a 'base+inc' time-control string (as in 01_eda/time_control_mixing.py)."""
     base = tc.str.split("+").list.get(0, null_on_oob=True).cast(pl.Int64, strict=False)
     inc = tc.str.split("+").list.get(1, null_on_oob=True).cast(pl.Int64, strict=False)
     est = base + 40 * inc

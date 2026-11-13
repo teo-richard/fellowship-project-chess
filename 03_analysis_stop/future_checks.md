@@ -1,6 +1,6 @@
 # Future checks: stop-hazard model
 
-Checks and extensions for the discrete-time hazard model (`02_analysis/stop_hazard.py`; method `02_analysis/stop_hazard_analysis.md`, results `02_analysis/stop_hazard_results.md`) that aren't done yet. Ideas for the bunching estimate are in `future_ideas.md`.
+Checks and extensions for the discrete-time hazard model (`stop_hazard.py`; method `stop_hazard_analysis.md`, results `stop_hazard_results.md`) that aren't done yet. Ideas for the bunching estimate are in `future_ideas.md`.
 
 Main estimate to compare against: τ = 0.0451 (SE 0.0008), d04, quitting = break > 10 min, bandwidth d = −15 … 14, player FE.
 
@@ -14,7 +14,7 @@ Main estimate to compare against: τ = 0.0451 (SE 0.0008), d04, quitting = break
 
 - **Bandwidth:** ±10, ±25, ±50 (the full window), with a quadratic at ±50. `--bw` already exists.
 - **Quitting cutoff:** 30 and 60 minutes (`--gap 30`, `--gap 60`), as in the bunching. Also "last game of the day".
-- **Donut.** Drop d = −8 … −1 (the dip just below R), or fit each side outside ±15 and extrapolate. This would split τ into extra stopping above R and extra continuing just below it (`stop_hazard_results.md`, "Reading τ").
+- **Donut. Done** in `stop_hazard_split.py` (a dummy per d near R against a counterfactual fitted outside it). The jump splits about evenly into extra continuing below R and extra stopping above it.
 - **Nonlinear models:** a cloglog discrete-time hazard (the discrete version of a proportional-hazards model) without player FE, and a conditional (fixed-effects) logit on a sample of players. Compare the implied jump in probability with the LPM.
 - **Triangular kernel** instead of uniform.
 - **Clustering:** two-way by player and by date, as a check on day-level shocks.
@@ -38,4 +38,8 @@ Main estimate to compare against: τ = 0.0451 (SE 0.0008), d04, quitting = break
 
 ## Presentation
 
-- An event-study style figure: the RD coefficients for each d (a dummy per d in the bandwidth, with player and game-number FE), in place of the bin means.
+- An event-study style figure: a dummy per d with player and game-number FE. **Done** in `stop_hazard_split.py` (`figures/stop_hazard_split/stop_hazard_split_*.png`).
+
+## Time away after stopping
+
+A separate model for how long players stay away once they stop (event = coming back to play), with the same RD at R: `../04_analysis_return_hazard/return_hazard_plan.md`.

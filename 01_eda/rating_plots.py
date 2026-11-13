@@ -27,7 +27,7 @@ Caveat: the panel drops games where either player was rated exactly 1500, so the
 pre-game histogram has a hole at 1500, and post-game ratings near 1500 are thinned.
 
 Input:  data/panel_10_0_aug2026_dNN_gapG.parquet, games/all_games_aug2026_dNN.parquet
-Output (in zz_FELLOWSHIP PROJECT/02_eda/figures/):
+Output (in zz_FELLOWSHIP PROJECT/01_eda/figures/):
   final_game_rating_post_dNN.png         post-game rating, 1-point bins
   final_game_rating_pre_dNN.png          pre-game rating, 1-point bins
   final_game_rating_post_bin10_dNN.png   post-game rating, 10-point bins
@@ -39,7 +39,7 @@ starting at each multiple of 100 is drawn in a second colour. In the last-two-di
 plots, 00-09 is drawn in that second colour.
 
 Usage:
-  uv run "zz_FELLOWSHIP PROJECT/02_eda/rating_plots.py"
+  uv run "zz_FELLOWSHIP PROJECT/01_eda/rating_plots.py"
 """
 
 import importlib.util

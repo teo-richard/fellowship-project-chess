@@ -27,20 +27,20 @@ Each rating is assigned to its **nearest** round number R. Its window runs from 
 
 The main estimate **stacks** all round numbers: it adds up the counts at each d across every R. The result is a single 100-bin histogram, one bin per rating point (d = −50, −49, …, 49), and the estimate is the average effect per round number. The same method is also run separately for each R and for each rating pool.
 
-![Stacking the round numbers](bunching_figures/bunching_stacking_d04_gap10_w15.png)
+![Stacking the round numbers](figures/bunching_stacking_d04_gap10_w15.png)
 
-*Figure: `bunching_figures/bunching_stacking_d04_gap10_w15.png` (main sample: d04, 10-minute quitting rule, bins of interest R to R+14).*
+*Figure: `figures/bunching_stacking_d04_gap10_w15.png` (main sample: d04, 10-minute quitting rule, bins of interest R to R+14).*
 
-- **Top row:** n_d, the number of sessions ending at each rating, for 4 of the 19 windows (R = 900, 1300, 1700 and 2100), on the actual rating scale. Each window has its own level and slope:
+- **Top row:** $n_d$, the number of sessions ending at each rating, for 4 of the 19 windows (R = 900, 1300, 1700 and 2100), on the actual rating scale. Each window has its own level and slope:
   - it rises at 900, where the overall rating distribution is still climbing;
   - it is flat around 1300 and 1700;
   - it falls at 2100.
   The step at R is visible in each, but it is noisy in a single window.
-- **Bottom row:** each window is re-centred so that R sits at d = 0, and n_d is added up across all 19 windows (6,324,852 sessions). The different slopes mostly cancel. What's left is a nearly flat histogram, about 60,000–65,000 sessions per bin, with:
+- **Bottom row:** each window is re-centred so that R sits at d = 0, and $n_d$ is added up across all 19 windows (6,324,852 sessions). The different slopes mostly cancel. What's left is a nearly flat histogram, about 60,000–65,000 sessions per bin, with:
   - a dip just below R (d ≈ −7 … −1, about 59,500–60,000);
   - a jump at d = 0 (about 67,500 at d = 0 … 2);
   - a decline back to the surrounding level by d ≈ 14.
-  This stacked n_d is what the polynomial in the next section is fitted to.
+  This stacked $n_d$ is what the polynomial in the next section is fitted to.
 - Every y-axis starts at zero, so the excess looks small next to the total. `bunching_pooled_*` zooms in on the same stacked counts and adds the fitted counterfactual.
 
 ## The equation
@@ -74,25 +74,25 @@ The run uses V = 15, so the region below R is the same size as the region above 
 - **B and b** are defined as before (the γ block). They change only because the counterfactual changes.
 - **Missing mass M** $= \sum_{j=-15}^{-1} \delta_j$, in sessions. It is negative if fewer sessions end just below R than the curve predicts.
 - **Relative missing mass m** $= M \big/ \sum_{j=-15}^{-1} c_j$, the same kind of share as b.
-- **Net** $= B + M$. If net ≈ 0, the sessions that end above R are about as many as those missing below it, so reaching R *moves* where sessions end rather than adding extra ending sessions. Net is estimated freely, without imposing net = 0. Kleven's (2016) integration constraint would impose it, and is listed in `../future_ideas.md`.
+- **Net** $= B + M$. If net ≈ 0, the sessions that end above R are about as many as those missing below it, so reaching R *moves* where sessions end rather than adding extra ending sessions. Net is estimated freely, without imposing net = 0. Kleven's (2016) integration constraint would impose it, and is listed in `future_ideas.md`.
 
-Every sample, grouping and degree is run with the same design. The bootstrap gives SEs for B, b, M, m and net. Its figures go in their own folder, `bunching_figures/below15/`, and their file names carry `_below15`. The bins below R are shown in green.
+Every sample, grouping and degree is run with the same design. The bootstrap gives SEs for B, b, M, m and net. Its figures go in their own folder, `figures/below15/`, and their file names carry `_below15`. The bins below R are shown in green.
 
-![Bunching with the bins below R excluded](bunching_figures/below15/bunching_pooled_d04_gap10_w15_below15.png)
+![Bunching with the bins below R excluded](figures/below15/bunching_pooled_d04_gap10_w15_below15.png)
 
-*Figure: `bunching_figures/below15/bunching_pooled_d04_gap10_w15_below15.png`.* With the green bins excluded, the counterfactual no longer bends down towards the dip. It rises gently from about 62,500 at d = −15 to about 63,900 at d = +15 (read off the figure), so the orange bump above it is smaller (b = 0.032 instead of 0.047). The green bins sit below it by about as much as the orange bins sit above it (m = −0.034; net −1,366, SE 3,396). Full results: `bunching_results.md`.
+*Figure: `figures/below15/bunching_pooled_d04_gap10_w15_below15.png`.* With the green bins excluded, the counterfactual no longer bends down towards the dip. It rises gently from about 62,500 at d = −15 to about 63,900 at d = +15 (read off the figure), so the orange bump above it is smaller (b = 0.032 instead of 0.047). The green bins sit below it by about as much as the orange bins sit above it (m = −0.034; net −1,366, SE 3,396). Full results: `bunching_results.md`.
 
 ## Parameters and why
 
 | Parameter | Value | Why |
 |---|---|---|
-| Quit gap | 10 minutes | Same session definition as the thesis. A longer break is a natural sign that the player stopped. 30 and 60 minutes are run as robustness checks (`--gap`; results in `bunching_results.md`). Last game of the day is still to do (`../future_ideas.md`). Output file names carry `gapNN`. |
+| Quit gap | 10 minutes | Same session definition as the thesis. A longer break is a natural sign that the player stopped. 30 and 60 minutes are run as robustness checks (`--gap`; results in `bunching_results.md`). Last game of the day is still to do (`future_ideas.md`). Output file names carry `gapNN`. |
 | Bins of interest | d = 0 … 14 (R to R+14) | Set by the project. A win gains a median of 6 points, and 9 at the 90th percentile (every rated game, d04). So a player who crosses R with a win almost always lands within R to R+14, and 15 points stays well short of the window edge. R to R+9 (`--width 10`) is the robustness check: it covers about the 90th-percentile win and is closer to the EDA's x00–x09 comparison. Output file names carry `wWW`. |
 | Window | R−50 to R+49 | Half the distance to the next round number on each side, so windows never overlap and every rating belongs to exactly one R. |
 | Round numbers | 600, 700, …, 2500, without 1500 (19 values) | Below 600 the window would reach Lichess's 400 rating floor, where players pile up. Above 2500, data is thin. |
 | 1500 left out | the whole 1450–1549 window | New accounts start at 1500, and their first ratings move by large amounts. Mass at 1500 comes from account creation, not quitting. This is the same window the EDA drops. |
 | Bin width | 1 rating point | Ratings are integers, so this is the finest possible. |
-| Bins below R with their own dummies | none (main); d = −15 … −1 with `--below 15` | Off in the main version, which follows the standard one-sided design. `--below 15` is the check: the same width as the bins of interest, enough to cover the dip at d ≈ −7 … −1. Output goes to `bunching_figures/below15/`, with file names carrying `_below15`. |
+| Bins below R with their own dummies | none (main); d = −15 … −1 with `--below 15` | Off in the main version, which follows the standard one-sided design. `--below 15` is the check: the same width as the bins of interest, enough to cover the dip at d ≈ −7 … −1. Output goes to `figures/below15/`, with file names carrying `_below15`. |
 | Polynomial degree | p = 3 (sensitivity: 1, 3, 5) | The stacked histogram is fairly flat with gentle curvature over 100 points, and a cubic follows it without overfitting. Degrees 1 and 5 are reported to show how much the answer depends on this choice. |
 | Standard errors | Poisson bootstrap, 500 draws, clustered by player, seed 42 | Players contribute many sessions, so sessions aren't independent. Each draw gives every player a Poisson(1) weight, rebuilds the histograms with those weights, and refits. This is a fast, standard way to resample whole players. The SE is the standard deviation across draws. B and the counterfactual are linear in the counts, so every refit is a matrix product. |
 
@@ -121,7 +121,7 @@ With `--below 15`, the comparison samples also give m. The placebo should give m
 
 ## Limitations of this first version
 
-- **No excluded window below R in the main version.** If some players keep playing because they are *just below* a round number, those bins are missing mass. In the main histogram, the bins at d ≈ −7 … −1 are visibly low, and they are used to fit the counterfactual, which pulls the curve down near d = 0. `--below 15` excludes them (section above): b falls from 0.047 to 0.032. The integration constraint (excess above = missing mass below) is still not imposed (`../future_ideas.md`).
+- **No excluded window below R in the main version.** If some players keep playing because they are *just below* a round number, those bins are missing mass. In the main histogram, the bins at d ≈ −7 … −1 are visibly low, and they are used to fit the counterfactual, which pulls the curve down near d = 0. `--below 15` excludes them (section above): b falls from 0.047 to 0.032. The integration constraint (excess above = missing mass below) is still not imposed (`future_ideas.md`).
 - **No controls.** This is a pure histogram comparison. It can't separate "reaching R makes people stop" from "people who stop near R differ in other ways". The stop-hazard model with player fixed effects (`stop_hazard.py`, `stop_hazard_analysis.md`) handles that.
 - **Pools are pooled.** Bullet, blitz and rapid are stacked together. The per-pool table shows they all bunch, but by different amounts.
 - **4 days of data.** The quitting rule has been varied (30 and 60 minutes, `bunching_results.md`), but `--below 15` has only been run with the main 10-minute rule and R to R+14.

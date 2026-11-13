@@ -6,7 +6,7 @@ Discrete-time hazard. Time = the game's position in the session. The risk set at
 game j = every session still going at game j. Event: stop_ij = 1 if game j is the
 last game of player i's session (next game starts more than QUIT_GAP_MIN minutes
 after it ends). Method and choices: stop_hazard_analysis.md. Results:
-stop_hazard_results.md. Checks not done yet: ../future_checks.md.
+stop_hazard_results.md. Checks not done yet: future_checks.md.
 
 Equation (linear probability model, a regression discontinuity in the post-game
 rating at R). d = post-game rating - nearest R, kept for -BW <= d <= BW-1:
@@ -30,12 +30,12 @@ whether the player came back). R = 1500 is left out (new accounts start there), 
 player FE is absorbed and are dropped from all three columns.
 
 Input:  games/all_games_aug2026_dNN.parquet
-Output: zz_FELLOWSHIP PROJECT/02_analysis/hazard_figures/stop_hazard_by_d_dNN_gapGG_bwBB.png
+Output: zz_FELLOWSHIP PROJECT/03_analysis_stop/figures/stop_hazard/stop_hazard_by_d_dNN_gapGG_bwBB.png
         (stop rate by d over the full window, raw and within-player); tables printed.
 
 Usage:
-  uv run "zz_FELLOWSHIP PROJECT/02_analysis/stop_hazard.py"            # main: 10 min, bw 15
-  uv run "zz_FELLOWSHIP PROJECT/02_analysis/stop_hazard.py" --gap 30 --bw 25
+  uv run "zz_FELLOWSHIP PROJECT/03_analysis_stop/stop_hazard.py"            # main: 10 min, bw 15
+  uv run "zz_FELLOWSHIP PROJECT/03_analysis_stop/stop_hazard.py" --gap 30 --bw 25
 """
 
 import argparse
@@ -71,7 +71,7 @@ BW = ARGS.bw
 DAYS = build_panel.DAYS
 DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
 TAG = f"d{DAYS:02d}_gap{QUIT_GAP_MIN}_bw{BW}"
-FIG_DIR = Path(__file__).resolve().parent / "hazard_figures"
+FIG_DIR = Path(__file__).resolve().parent / "figures" / "stop_hazard"
 
 ROUNDS = [r for r in range(600, 2501, 100) if r != 1500]  # same as bunching.py
 HALF = 50  # window R-50 ... R+49

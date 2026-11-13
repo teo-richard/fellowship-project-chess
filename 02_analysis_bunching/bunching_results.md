@@ -11,7 +11,7 @@ Everything else is as in the main version (method: `bunching_analysis.md`):
 - a degree-3 polynomial counterfactual;
 - 500 Poisson bootstrap draws clustered by player.
 
-**b** is the excess number of sessions in the bins of interest as a share of the counterfactual. **B** is the excess in sessions. Standard errors are in brackets. Figures are in `bunching_figures/`, with suffix `_d04_gapGG_wWW`.
+**b** is the excess number of sessions in the bins of interest as a share of the counterfactual. **B** is the excess in sessions. Standard errors are in brackets. Figures are in `figures/`, with suffix `_d04_gapGG_wWW`.
 
 **Main version: 10 minutes, R to R+14.** A version that also gives the bins just below R their own dummies (`--below 15`) is at the end.
 
@@ -142,7 +142,7 @@ All three come from the same 23,951,640 player-games by 1,024,941 players.
 
 ## Excluding the bins just below R (`--below 15`)
 
-Main version (10 minutes, R to R+14), with the 15 bins R−15 … R−1 also given their own dummies. The polynomial is fitted on the other 70 bins. **M** is the missing mass below R (sessions), **m** is M as a share of the counterfactual there, and **net** = B + M. Method: `bunching_analysis.md`. Figures: `bunching_figures/below15/` (suffix `_d04_gap10_w15_below15`).
+Main version (10 minutes, R to R+14), with the 15 bins R−15 … R−1 also given their own dummies. The polynomial is fitted on the other 70 bins. **M** is the missing mass below R (sessions), **m** is M as a share of the counterfactual there, and **net** = B + M. Method: `bunching_analysis.md`. Figures: `figures/below15/` (suffix `_d04_gap10_w15_below15`).
 
 **Pooled (degree 3).**
 

@@ -1,6 +1,6 @@
-# Fellowship project: analysis
+# Fellowship project: bunching script notes
 
-Separate from the thesis. The question is whether players end sessions just above round ratings. Method details and the reason for each parameter: `bunching_analysis.md`. Ideas not done yet: `../future_ideas.md`.
+Separate from the thesis. The question is whether players end sessions just above round ratings. Method details and the reason for each parameter: `bunching_analysis.md`. Ideas not done yet: `future_ideas.md`.
 
 ## `bunching.py`
 
@@ -18,17 +18,17 @@ SEs come from a Poisson bootstrap clustered by player (500 draws). The estimate 
 
 **Input.** `games/all_games_aug2026_d04.parquet` (every game, all time controls). Sessions are built with `02_build_panel.py`'s `player_games` and `add_sessions`. `DAYS` and paths are read from that file.
 
-**Options.** `--gap` sets the quitting cutoff in minutes (default 10), and `--width` sets the width of the bins of interest (default 15, i.e. R to R+14). The six combinations of 10/30/60 minutes and R+14/R+9 are compared in `bunching_results.md`. `--below V` (default 0) also gives the V bins just below R their own dummies, so the dip below R no longer shapes the counterfactual, and reports the missing mass there. Its figures go in `bunching_figures/belowV/` (e.g. `bunching_figures/below15/`) with suffix `_belowV`. The results below are for the main version (10 minutes, R+14), with `--below 15` summarised at the end.
+**Options.** `--gap` sets the quitting cutoff in minutes (default 10), and `--width` sets the width of the bins of interest (default 15, i.e. R to R+14). The six combinations of 10/30/60 minutes and R+14/R+9 are compared in `bunching_results.md`. `--below V` (default 0) also gives the V bins just below R their own dummies, so the dip below R no longer shapes the counterfactual, and reports the missing mass there. Its figures go in `figures/belowV/` (e.g. `figures/below15/`) with suffix `_belowV`. The results below are for the main version (10 minutes, R+14), with `--below 15` summarised at the end.
 
-**Output.** Printed tables, and these figures (in `bunching_figures/`, suffix `_d04_gapGG_wWW`, e.g. `_d04_gap10_w15`):
+**Output.** Printed tables, and these figures (in `figures/`, suffix `_d04_gapGG_wWW`, e.g. `_d04_gap10_w15`):
 - `bunching_pooled`: the main stacked histogram with the counterfactual;
 - `bunching_pooled_all`: placebo, post-game rating after every game;
 - `bunching_pooled_nonfinal`: mirror, post-game rating after games that don't end a session;
 - `bunching_pooled_pre`: pre-game rating of the last game;
 - `bunching_by_round`: b with a 95% CI for each R;
-- `bunching_stacking`: how the stacked histogram is built, with n_d for 4 single windows (R = 900, 1300, 1700, 2100) and the sum over all 19 (shown in `bunching_analysis.md`).
+- `bunching_stacking`: how the stacked histogram is built, with $n_d$ for 4 single windows (R = 900, 1300, 1700, 2100) and the sum over all 19 (shown in `bunching_analysis.md`).
 
-With `--below 15`, the same six figures go in `bunching_figures/below15/` (suffix `_d04_gap10_w15_below15`). The bins below R are shown in green, and `bunching_by_round` shows m next to b for each R.
+With `--below 15`, the same six figures go in `figures/below15/` (suffix `_d04_gap10_w15_below15`). The bins below R are shown in green, and `bunching_by_round` shows m next to b for each R.
 
 The script takes about 2.5–4 minutes (about 3.5 minutes for each version in the 5 Nov 2026 runs).
 
@@ -141,28 +141,3 @@ Every pool bunches. Bullet bunches the most. One possible reason is that bullet 
 - There are only 4 days of data.
 - Quitting is defined by a single 10-minute rule.
 
-## `stop_hazard.py`
-
-**What it does.** A discrete-time hazard model of stopping. Each player-game is one observation, and the outcome is `stop` = 1 if the game is the last of its session. The script estimates a regression discontinuity in the post-game rating at each round number R, stacked over R: a linear probability model with a jump τ at d = 0, a linear slope in d on each side, game-in-session dummies (the baseline hazard), result, pool and R dummies, and player fixed effects. The player FE are absorbed by demeaning within player. SEs are clustered by player. Method and parameter choices: `stop_hazard_analysis.md`. Full results: `stop_hazard_results.md`. Checks not done yet: `../future_checks.md`.
-
-**Input.** `games/all_games_aug2026_d04.parquet`, with sessions built by `02_build_panel.py`'s `player_games` and `add_sessions` (as in `bunching.py`). `DAYS` and paths are read from that file.
-
-**Options.** `--gap` sets the quitting cutoff in minutes (default 10). `--bw` sets the bandwidth, keeping d = −bw … bw−1 (default 15).
-
-**Output.** Printed tables, and `hazard_figures/stop_hazard_by_d_d04_gap10_bw15.png`: the stop rate at each d over the full window, raw and within player. The script takes about 3 minutes and peaks at about 6.5 GB of memory.
-
-**Sample (d04, quitting = break > 10 min).** Player-games are dropped if the game is a tournament/arena/swiss game (2,758,606), involves a bot (99,612), is correspondence (23,084), or has no rating change or result (75,698). Also dropped: games in sessions that start within 10 minutes of the start of the data (69,402, left truncation), and session-ending games within 10 minutes of the end of the data (20,883, right censoring). Of the 20,904,355 games left, 18,875,807 have a post-game rating inside a window (1500 left out) and 5,674,428 are within the bandwidth. Dropping players with only one game there (127,904) leaves **5,546,524 games** from 423,799 players.
-
-**Why.** The bunching estimate compares histograms with no controls. The hazard model uses every game, not only session-ending ones, and compares a player with themselves.
-
-### Results
-
-| | (1) Game dummies | (2) + result, pool, R | (3) + player FE (main) |
-|---|---|---|---|
-| τ: jump in P(stop) at R | 0.0434 (0.0008) | 0.0434 (0.0008) | **0.0451 (0.0008)** |
-
-- Landing at or just above R raises the probability of stopping by **4.5 pp**, which is **14.4%** of the stop rate just below R (0.312).
-- τ hardly changes with controls.
-- The stop rate also dips from about d = −8 to −1 (players one win short of R keep playing), so τ includes both effects.
-- A loss raises the probability of stopping by 5.2 pp compared with a win.
-- Check: on a 5% sample of players, the demeaning gives the same τ and SE as `linearmodels` `AbsorbingLS`.

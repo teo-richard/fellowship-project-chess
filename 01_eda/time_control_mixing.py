@@ -21,7 +21,7 @@ Input:  games/all_games_aug2026_dNN.parquet
 Output: printed tables only
 
 Usage:
-  uv run "zz_FELLOWSHIP PROJECT/02_eda/time_control_mixing.py"
+  uv run "zz_FELLOWSHIP PROJECT/01_eda/time_control_mixing.py"
 """
 
 import importlib.util

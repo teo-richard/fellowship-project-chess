@@ -1,6 +1,6 @@
 # Stop-hazard results
 
-Results of `stop_hazard.py` (method: `stop_hazard_analysis.md`). Main version: d04 (1–4 Aug 2026), quitting = break > 10 minutes, bandwidth d = −15 … 14. Figure: `hazard_figures/stop_hazard_by_d_d04_gap10_bw15.png`.
+Results of `stop_hazard.py` (method: `stop_hazard_analysis.md`). Main version: d04 (1–4 Aug 2026), quitting = break > 10 minutes, bandwidth d = −15 … 14. Figure: `figures/stop_hazard/stop_hazard_by_d_d04_gap10_bw15.png`.
 
 **The 1500 hole.** R = 1500 is left out, so no game rated 1450–1549 after the game is used. New accounts start at 1500, so mass there comes from account creation, not from stopping.
 
@@ -40,7 +40,7 @@ Results of `stop_hazard.py` (method: `stop_hazard_analysis.md`). Main version: d
 
 ## What the figure shows
 
-*Figure: `hazard_figures/stop_hazard_by_d_d04_gap10_bw15.png`. It shows the stop rate at each d from −50 to 49 (18.9M games), raw and within player.* The values below are read off the figure:
+*Figure: `figures/stop_hazard/stop_hazard_by_d_d04_gap10_bw15.png`. It shows the stop rate at each d from −50 to 49 (18.9M games), raw and within player.* The values below are read off the figure:
 
 - **Away from R, the stop rate is smooth.** It drifts from about 0.34 at d = −50 to about 0.33 at d = −20, and from about 0.34 at d = +20 to about 0.33 at d = +49.
 - **Just below R, it dips.** From about d = −8, the stop rate falls to about 0.314 at d = −3 … −1. Those players are within one win of R, and more of them keep playing. That's the hazard version of the missing mass just below R in the bunching histogram.
@@ -48,7 +48,7 @@ Results of `stop_hazard.py` (method: `stop_hazard_analysis.md`). Main version: d
 - **Above R, it fades out by about d = 13.** That's where the bunching excess also fades. By d ≈ 15 it's back to the level of the surrounding ratings (about 0.338).
 - **Raw and within-player rates are almost the same.** So the pattern isn't caused by which players happen to be near round numbers.
 
-**Reading τ.** Because both sides move, τ = 4.5 pp is the gap between "just reached R" and "one win short of R". It is not the effect relative to a world without round numbers. Read off the figure, about 1.5–2 pp of the jump is the extra stopping above the surrounding level (0.353 vs about 0.336). About 2 pp is the reduced stopping just below R (0.314 vs about 0.330). The two parts aren't estimated separately yet (`../future_checks.md`).
+**Reading τ.** Because both sides move, τ = 4.5 pp is the gap between "just reached R" and "one win short of R". It is not the effect relative to a world without round numbers. Read off the figure, about 1.5–2 pp of the jump is the extra stopping above the surrounding level (0.353 vs about 0.336). About 2 pp is the reduced stopping just below R (0.314 vs about 0.330). `stop_hazard_split.md` estimates the two parts separately: about 2 pp less stopping right below R and about 2 pp more right above it, against a counterfactual fitted far from R.
 
 ## Other coefficients (column 3)
 
@@ -71,4 +71,4 @@ The numbers measure different things. The bunching b (0.047) is extra sessions r
 
 ## Not done yet
 
-Robustness checks (bandwidths, quitting cutoffs, placebo cutoffs, nonlinear models) and extensions (per-R, per-pool, crossing direction, wins only) are listed in `../future_checks.md`.
+Robustness checks (bandwidths, quitting cutoffs, placebo cutoffs, nonlinear models) and extensions (per-R, per-pool, crossing direction, wins only) are listed in `future_checks.md`.
