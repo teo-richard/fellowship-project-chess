@@ -40,6 +40,7 @@ Usage:  uv run "zz_FELLOWSHIP PROJECT/00_sessions/sessions.py" [--gap 10 30 60]
 """
 
 import argparse
+import atexit
 import importlib.util
 import json
 import time
@@ -69,6 +70,12 @@ else:
     _a, _b = build_panel.DAILY_START, build_panel.DAILY_END
     DATES = f"{_a.day} {_a:%b} – {_b.day} {_b:%b %Y}"
     SOURCE = f"the daily files {DATA_TAG}"
+
+# Every script that imports this module prints its run time and peak memory when it ends
+# (also after an error), so a test on the server shows what a larger run would need.
+_T0 = time.time()
+atexit.register(lambda: print(f"Run took {time.time() - _T0:.0f} s; peak memory "
+                              f"{build_panel.peak_memory_gb():.1f} GB", flush=True))
 
 
 def rating_pool(tc):

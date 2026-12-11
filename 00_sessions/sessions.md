@@ -34,6 +34,8 @@ Each analysis used to rebuild every player's whole history itself, with the thes
 - **Output:** `00_sessions/data/sessions_<DATA_TAG>_gap<G>/part_*.parquet`, plus `done.json` once every part is written. The folder is not in git.
 - **Usage:** `uv run "zz_FELLOWSHIP PROJECT/00_sessions/sessions.py" --gap 10 30`. The analyses call `sessions.load(gap, columns)`, which builds a missing file first, so on the laptop nothing needs to be run by hand. On the server, build the file ahead, and don't start two analyses at once while it is missing (both would build it).
 
+**Run time and peak memory (11 Dec 2026).** Every script that imports `sessions.py` prints `Run took … s; peak memory … GB` as its last line, also when it stops with an error. The build prints the peak after each part as well. These lines are what the one-month test on the server is read from.
+
 ## Results (d04, laptop, 8 Dec 2026)
 
 | Break | Player-games | Players | Sessions | Time | Peak memory | Size |
