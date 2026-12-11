@@ -16,7 +16,7 @@ After every game on Lichess, a player sees their new rating. Do round numbers (1
 2. Per game, players are about **2 pp less likely to stop just below R** and **2 pp more likely just above it** ([03](#3-the-stop-hazard-the-decision-behind-the-bunching)).
 3. Those extra stops are **real**: most players who stop at R are still away an hour later ([04](#4-return-models-are-the-extra-stops-real)).
 4. Players push hardest **after a win** that brought them closer, and about **7% more** players who get within 25 points of R reach it than reach a placebo threshold ([05](#5-pushing-how-hard-do-players-push-toward-r)).
-5. Pushing **falls when one more game takes longer**: within a rating pool, a 1% longer game reduces pushing by about 0.5–0.8% ([06](#6-elasticity-does-pushing-respond-to-its-price)).
+5. Pushing **falls when one more game takes longer**, in bullet and blitz: within a rating pool, with each pool its own slope, a 1% longer game reduces pushing by about 0.4% (dip) to 0.9% (persistence); rapid's dip doesn't respond ([06](#6-elasticity-does-pushing-respond-to-its-price)).
 
 ---
 
@@ -92,16 +92,18 @@ Two measures of "pushing" (continuing to play when R is close below), from Part 
 
 If round numbers are goals traded off against other things, players should push less when reaching R costs more. **Price:** the time one more game takes, the nominal maximum game length 2 × (base + 40 × increment) minutes, in logs. Both pushing measures are interacted with it. The **elasticity** is the percent change in pushing for a 1% longer game, reported at the average game length, with delta-method SEs. The cleaner version uses only variation **within** a rating pool (e.g. 3+0 vs 5+0 blitz), since pool dummies only shift levels and bullet and rapid players differ in other ways.
 
-| Elasticity | All variation | **Within pool** |
-|---|---|---|
-| Depth of the dip below R (the `stop_hazard_split.py` dip, all results) | −0.14 (0.06) | **−0.55** (0.16) |
-| Extra share reaching R vs a placebo (measure 3) | −0.35 (0.07) | **−0.83** (0.18) |
+| Elasticity | All variation | Within pool, one slope | **Within pool, a slope per pool (main), averaged** | Bullet | Blitz | Rapid |
+|---|---|---|---|---|---|---|
+| Depth of the dip below R (the `stop_hazard_split.py` dip, all results) | −0.14 (SE 0.06) | −0.55 (0.16) | **−0.41** (0.18) | −0.52 (0.19) | −0.80 (0.26) | +1.15 (0.82) |
+| Extra share reaching R vs a placebo (measure 3) | −0.35 (SE 0.07) | −0.83 (0.18) | **−0.87** (0.21) | −0.55 (0.18) | −0.98 (0.35) | −1.25 (0.78) |
 
-- Going from 3+0 to 5+0 blitz makes the dip about 28% shallower and the extra share reaching R about 42% smaller.
-- Giving each pool its own dip leaves the depth elasticity unchanged (−0.545). **By pool**, at each pool's average game length: bullet −0.52 (0.15), blitz −0.53 (0.15), rapid −0.66 (0.21).
-- **Is −0.83 more than "fewer games"?** Longer games leave fewer games per session, so players reach any threshold less often: the placebo reach rate (15%) has an elasticity of −0.26 (within pool), and the not-reach rate (85%) +0.05. The premium can be read as a share of either base, and the two give different numbers because the bases differ. Within pool, R's effect shrinks on both: −0.57 (SE 0.18) as a share of reaching, −0.87 (0.18) as a share of not reaching. With all variation, it doesn't change as a share of reaching (−0.08, SE 0.07) but falls as a share of not reaching (−0.40, SE 0.07).
-- **The same check for the dip.** Longer games raise the stop rate itself (from 0.33, κ ≈ +0.075), so a dip that is a fixed proportion of it would move by itself: +0.23 if proportional to the stop rate, −0.11 if proportional to the continue rate. Within pool, −0.55 is beyond both (difference −0.77, SE 0.15, and −0.43, SE 0.16). With all variation, −0.14 is close to the continue-scale benchmark (difference −0.03, SE 0.06), the same pattern as persistence.
-- The dip is linear in log minutes, so the elasticity grows in size with game length (e.g. −0.45 for 3+0 blitz, −0.74 for 5+3); the values far from a pool's average are extrapolations.
+The main specification (since 2 Dec 2026) gives each pool its own dip (or premium) and its own straight line in m̃, and averages the pools: the elasticity of the game-weighted average dip (or premium), with the game-weighted slope. Equal slopes across bullet, blitz and rapid: dip p = 0.047, persistence p = 0.92.
+
+- **Players push less when a game takes longer, in bullet and blitz.** On blitz's own line, going from 3+0 to 5+0 makes the dip below R about 41% shallower and the extra share who reach R about 50% smaller.
+- **Rapid's dip doesn't respond**: it deepens with game length (+1.15, not significant), and its arcs agree. With one slope for all pools it would show −0.66, borrowed from bullet and blitz; that's why the averaged dip elasticity is −0.41 rather than one slope's −0.55. For persistence the slopes are equal, so one slope is harmless (−0.83 vs −0.87).
+- **Is the persistence fall more than "fewer games"?** Longer games leave fewer games per session, so players reach any threshold less often: the placebo reach rate (15%) has an elasticity of −0.26 (within pool), and the not-reach rate (85%) +0.05. The premium can be read as a share of either base, and the two give different numbers because the bases differ. Within pool, R's effect shrinks on both: −0.57 (SE 0.18) as a share of reaching, −0.87 (0.18) as a share of not reaching (one slope; the slopes are equal across pools). With all variation, it doesn't change as a share of reaching (−0.08, SE 0.07) but falls as a share of not reaching (−0.40, SE 0.07).
+- **The same check for the dip.** Longer games raise the stop rate itself (from 0.33, κ ≈ +0.075), so a dip that is a fixed proportion of it would move by itself: +0.24 if proportional to the stop rate, −0.12 if proportional to the continue rate (slope per pool). Net of these, the dip still shrinks as a share of stopping (−0.66, SE 0.18) but not clearly as a share of continuing (−0.29, SE 0.18). With one slope both were clearly negative (−0.77, −0.43). With all variation, −0.14 is close to the continue-scale benchmark (difference −0.03, SE 0.06), the same pattern as persistence.
+- **Without the straight line in m̃** (`elasticity_arc.py`: each time control its own dip / premium, midpoint arc elasticities between real time controls): bullet 1+0 → 2+1 −0.67 (SE 0.31) for the dip and −0.68 (0.26) for persistence; blitz 3+0 → 5+0 −0.92 (0.38) and −1.31 (0.55). These agree with each pool's own point elasticity, including rapid's positive dip arcs (very imprecise). The straight line isn't rejected in any pool (p ≥ 0.28).
 
 ---
 
@@ -109,7 +111,7 @@ If round numbers are goals traded off against other things, players should push 
 
 | Tool | Where | Where it's explained |
 |---|---|---|
-| **Counterfactual fitted away from R** (dummies near R, a polynomial fitted only from the far region and extrapolated across it) | bunching, stop split, measure 1, depth elasticity (the stop-split dip × m) | [bunching_analysis.md](02_analysis_bunching/bunching_analysis.md), [stop_hazard_split.md](03_analysis_stop/stop_hazard_split.md) |
+| **Counterfactual fitted away from R** (dummies near R, a polynomial fitted only from the far region and extrapolated across it) | bunching, stop split, measure 1, depth elasticity (the stop-split dip × m̃) | [bunching_analysis.md](02_analysis_bunching/bunching_analysis.md), [stop_hazard_split.md](03_analysis_stop/stop_hazard_split.md) |
 | **Regression discontinuity at R** (local linear, a line on each side) | stop hazard, return models | [stop_hazard_analysis.md](03_analysis_stop/stop_hazard_analysis.md) |
 | **Discrete-time hazard as a linear probability model** | stop hazard, return hazard by bin | [stop_hazard_analysis.md](03_analysis_stop/stop_hazard_analysis.md), [return_hazard_analysis.md](04_analysis_return_hazard/return_hazard_analysis.md) |
 | **Player fixed effects** (each player compared with themselves) | every regression | the folder docs |
@@ -140,5 +142,5 @@ If round numbers are goals traded off against other things, players should push 
 | [03_analysis_stop/](03_analysis_stop/) | `stop_hazard.py`, `stop_hazard_split.py`, `rd_diagram.py` | [stop_hazard.md](03_analysis_stop/stop_hazard.md), [stop_hazard_analysis.md](03_analysis_stop/stop_hazard_analysis.md), [stop_hazard_results.md](03_analysis_stop/stop_hazard_results.md), [stop_hazard_split.md](03_analysis_stop/stop_hazard_split.md), [future_checks.md](03_analysis_stop/future_checks.md) |
 | [04_analysis_return_hazard/](04_analysis_return_hazard/) | `return_unconditional.py`, `return_horizon.py`, `return_hazard_by_bin.py`, `return_common.py` | [return_hazard.md](04_analysis_return_hazard/return_hazard.md), [return_hazard_analysis.md](04_analysis_return_hazard/return_hazard_analysis.md), [return_unconditional.md](04_analysis_return_hazard/return_unconditional.md), [return_horizon.md](04_analysis_return_hazard/return_horizon.md), [return_hazard_by_bin.md](04_analysis_return_hazard/return_hazard_by_bin.md), [return_hazard_plan.md](04_analysis_return_hazard/return_hazard_plan.md) |
 | [05_analysis_pushing/](05_analysis_pushing/) | `pushing_depth.py`, `pushing_persistence.py`, `pushing_common.py` | [pushing.md](05_analysis_pushing/pushing.md) |
-| [06_analysis_elasticity/](06_analysis_elasticity/) | `elasticity_time_depth.py`, `elasticity_time_persistence.py`, `elasticity_support.py` | [elasticity.md](06_analysis_elasticity/elasticity.md) |
-| Project root | | [project_overview.md](project_overview.md) (long narrative for an advisor), [looking_at_utility_ideas.md](looking_at_utility_ideas.md) (structural model and elasticity plan), [CLAUDE.md](CLAUDE.md) (working rules) |
+| [06_analysis_elasticity/](06_analysis_elasticity/) | `elasticity_time_depth.py`, `elasticity_time_persistence.py`, `elasticity_support.py`, `elasticity_arc.py` | [elasticity.md](06_analysis_elasticity/elasticity.md) |
+| Project root | | [overall_results.md](overall_results.md) (short summary and interpretation of 02–06), [project_overview.md](project_overview.md) (long narrative for an advisor), [looking_at_utility_ideas.md](looking_at_utility_ideas.md) (structural model and elasticity plan), [CLAUDE.md](CLAUDE.md) (working rules) |

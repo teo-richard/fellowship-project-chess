@@ -62,7 +62,11 @@ build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
 
 DAYS = build_panel.DAYS
-DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
+if build_panel.PANEL_SAMPLE == "d04":
+    DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
+else:
+    DATES = (f"{build_panel.DAILY_START.day} {build_panel.DAILY_START:%b} – "
+             f"{build_panel.DAILY_END.day} {build_panel.DAILY_END:%b %Y}")
 FIG_DIR = Path(__file__).resolve().parent / "figures"
 X_MIN, X_MAX = 400, 2800  # plotted range; ratings outside are counted in the subtitle
 DIGITS_MIN = 500  # last-two-digit plots: drop ratings below this (floor at 400)
@@ -74,8 +78,12 @@ def player_games():
     panel = pl.read_parquet(build_panel.PANEL_OUT, columns=[
         "player", "session_id", "game_id", "start_utc", "color", "own_elo",
         "game_in_session", "session_n_games"])
-    diffs = pl.read_parquet(build_panel.ALL_GAMES,
-                            columns=["game_id", "white_rating_diff", "black_rating_diff"])
+    # only 10+0 games that started in the data's days (the daily _late files hold others too)
+    diffs = (pl.scan_parquet(build_panel.ALL_GAMES)
+             .filter(pl.col("start_utc").is_between(build_panel.DATA_START, build_panel.DATA_END,
+                                                    closed="left")
+                     & (pl.col("time_control") == "600+0"))
+             .select("game_id", "white_rating_diff", "black_rating_diff").collect())
     return panel.join(diffs, on="game_id", how="left").with_columns(
         rating_diff=pl.when(pl.col("color") == "white")
         .then(pl.col("white_rating_diff")).otherwise(pl.col("black_rating_diff"))

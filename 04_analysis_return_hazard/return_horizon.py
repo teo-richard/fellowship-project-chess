@@ -21,7 +21,7 @@ describes the stoppers (return_unconditional.py does not condition).
 
 Sample: return_common.py (the stop_hazard.py drops; R = 1500 left out).
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output: zz_FELLOWSHIP PROJECT/04_analysis_return_hazard/figures/return_horizon/return_within_by_d_TAG.png
         (share back within 1 / 6 / 24 h at each d, raw and within player);
         TAG = dNN_gapGG_bwBB (+ _pool). Tables printed.

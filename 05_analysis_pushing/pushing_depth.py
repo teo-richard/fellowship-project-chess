@@ -40,7 +40,7 @@ Sample: the stop-hazard sample (pushing_common.py), R = 600 ... 2500 without 150
 (new accounts start there, so 1450-1549 is never used), minus draws and falls below R.
 Players with one game left are dropped.
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output: zz_FELLOWSHIP PROJECT/05_analysis_pushing/figures/pushing_depth/pushing_depth_dNN_gapGG_bwBB_degP.png;
         tables printed.
 

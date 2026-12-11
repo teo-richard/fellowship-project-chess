@@ -17,7 +17,7 @@ Rating pool follows Lichess: estimated duration = base + 40 x increment seconds;
 "-" is correspondence. Each figure is shown for all sessions and for sessions of
 non-bot players (a bot account in any game of the session drops the session).
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output: printed tables only
 
 Usage:
@@ -25,6 +25,7 @@ Usage:
 """
 
 import importlib.util
+import sys
 from pathlib import Path
 
 import polars as pl
@@ -37,28 +38,16 @@ _spec = importlib.util.spec_from_file_location(
     "build_panel", ROOT / "01_download_and_build" / "02_build_panel.py")
 build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "00_sessions"))
+import sessions  # noqa: E402  (the session file: every player-game with its session)
 
 DAYS = build_panel.DAYS
 TC_10_0 = "600+0"
 TOP_NEXT = 10  # how many next-game time controls to list
 
 
-def rating_pool(tc):
-    """Lichess rating pool from a 'base+inc' time-control string."""
-    base = tc.str.split("+").list.get(0, null_on_oob=True).cast(pl.Int64, strict=False)
-    inc = tc.str.split("+").list.get(1, null_on_oob=True).cast(pl.Int64, strict=False)
-    est = base + 40 * inc
-    return (pl.when(tc == "-").then(pl.lit("correspondence"))
-            .when(est < 30).then(pl.lit("ultrabullet"))
-            .when(est < 180).then(pl.lit("bullet"))
-            .when(est < 480).then(pl.lit("blitz"))
-            .when(est < 1500).then(pl.lit("rapid"))
-            .when(est.is_not_null()).then(pl.lit("classical")))
-
-
 def player_games():
-    pg = build_panel.add_sessions(build_panel.player_games(build_panel.ALL_GAMES))
-    pg = pg.with_columns(pool=rating_pool(pl.col("time_control")))
+    pg = sessions.load(build_panel.SESSION_GAP_MIN, ["session_id", "time_control", "pool", "is_bot"])
     return pg.with_columns(
         bot_session=pl.col("is_bot").any().over("session_id"),
         next_tc=pl.col("time_control").shift(-1).over("session_id"),
@@ -102,7 +91,7 @@ def after_10_0(pg, label):
 
 
 def main():
-    print(f"Building sessions from {build_panel.ALL_GAMES.name} "
+    print(f"Building sessions from {sessions.SOURCE} "
           f"(break > {build_panel.SESSION_GAP_MIN} min starts a new session) ...", flush=True)
     pg = player_games()
     humans = pg.filter(~pl.col("bot_session"))

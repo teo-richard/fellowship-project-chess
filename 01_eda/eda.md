@@ -54,6 +54,20 @@ Every rating plot lives in this script (it replaces `final_game_rating.py`). It 
 - Every game: the digits are close to uniform, with no visible step at 00. Bars wobble by about ±2% (e.g. a dip around 43–49).
 - Latest per player: 00 is the tallest bar, all of 00–09 sit above the uniform line, and 90–99 sit below it. The ratio (1.108) is a bit larger than the session-end ratio in part 1 (1.078, which includes the 1500 region). The digits also slope gently downward from 00 to 99. Some of that could come from the overall rating distribution, which isn't flat within each century.
 
+## `rating_plots_all_pools.py`
+
+**What it does.** The session-ending rating plots of `rating_plots.py`, but over **every rated time control** instead of only sessions ending on a 10+0 panel game. No regression. Each session contributes the post-game rating of its last game, in that game's own pool, so the pools are stacked as in the bunching estimate.
+
+**Input.** `games/all_games_aug2026_d04.parquet`. The sample code (sessions, pool, post-game rating, drops) is loaded from `../02_analysis_bunching/bunching.py`, so the sample is exactly the bunching sample. Paths and `DAYS` come from `02_build_panel.py`.
+
+**Output** (`figures/`): `final_game_rating_post_bin10_all_pools_d04.png` (10-point bins, the 1450–1549 window shaded) and `last_two_digits_final_all_pools_d04.png` (rating mod 100, without ratings below 500 and 1450–1549).
+
+**Sample (d04, 10-minute break).** 7,494,285 sessions; dropped if the last game is a tournament / arena / swiss game (357,620), involves a bot (29,309), is correspondence (15,207), has no rating change (28,607), or ends within 10 minutes of the end of the data (20,883). That leaves **7,042,659 sessions**: blitz 49%, bullet 27%, rapid 23%, classical 1%, ultrabullet 0.1%. Unlike the 10+0 panel, the raw games keep players rated exactly 1500, so the 1450–1549 window is shaded in the histogram and left out of the digit plot.
+
+**Why.** The deck's data slide showed the 10+0-only figure while every analysis uses all pools. This is the same picture on the sample the analyses use.
+
+**Results.** 6,362,156 sessions in the digit plot. 667,146 end on x00–x09 against 604,974 on x90–x99 (ratio **1.103**, against 1.078 for 10+0 sessions in `rating_plots.py`); 00 is 1.069 × the mean digit. The excess fades over x00–x05, and the digits drift down from 00 to 99 (the rating distribution's slope within each century, which the bunching estimate's polynomial absorbs). There is also a small bump at x50–x55. In the histogram the orange bin (R … R+9) sits above its neighbours at most R from 800 up.
+
 ## `time_control_mixing.py`
 
 **What it does.** Prints how often players mix time controls within a session. It reports (1) the share of sessions that include more than one time control, and more than one rating pool, and (2) for 10+0 games that aren't the last game of their session, how often the next game is in a different time control or rating pool, and which ones.

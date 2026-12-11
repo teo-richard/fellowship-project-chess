@@ -1,0 +1,57 @@
+\section{Return}
+
+% --- Horizon model (conditional on stopping) -------------------------------
+\begin{frame}{Return horizon: How long do players stay away for?}
+  \begin{itemize}
+    \item Unit = one session end (a spell): only games after which the player stopped
+    \item RD at $R$ in the rating after the session's last game, bw 15
+  \end{itemize}
+  \[
+    1[\text{back within } h]_s = \alpha_i + \tau_h \cdot 1[d_s \geq 0] + \beta_1 d_s + \beta_2 \cdot 1[d_s \geq 0]d_s + X_s'\pi + u_s
+  \]
+  \begin{itemize}
+    \item $h$ = 1, 6, 24 hours; back = starts any game; $X_s$: hour $\times$ date, result, pool, $R$, games and log minutes in the session, net session rating change
+    \item Censoring: for each $h$, only spells the data can follow for at least $h$
+    \item \alert{Selection:} stopping itself jumps at $R$, so the stoppers above and below $R$ are different people. $\tau_h$ \emph{describes} the stoppers; it is not the causal effect of reaching $R$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Return horizon: findings}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{return_within_by_d_d04_gap10_bw15}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item Players who stopped at $R$ are 1.1 pp less likely than those who stopped just below $R$ to be back within 1 h (31.6\% below), 1.1 pp within 6 h, 0.5 pp within 24 h
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Unconditional model (every game) --------------------------------------
+\begin{frame}{Unconditional: no conditioning on stopping}
+  \begin{itemize}
+    \item Unit = every game in the window around $R$, whether the player stopped after it or not
+    \item Avoids the selection problem: nobody is dropped because of how $R$ changed their stopping
+  \end{itemize}
+  \[
+    1[G_{ig} > t] = \alpha_i + \lambda_{n(g)} + \tau_t \cdot 1[\dR \geq 0] + \beta_1 \dR + \beta_2 \cdot 1[\dR \geq 0]\,\dR + X_{ig}'\pi + u_{ig}
+  \]
+  \begin{itemize}
+    \item $G$ = minutes from the end of game $g$ to the start of the player's next game; $t$ = 10 min \ldots\ 24 h
+    \item Same right-hand side as the stop hazard: at $t = 10$ min, $1[G > 10]$ is the stop indicator and $\tau_{10}$ is its $\tau$
+    \item $\tau_t / \tau_{10}$ = share of the players who stop \emph{because} they reached $R$ who are still away after $t$
+    \item Censoring: a game whose $G$ is unknown at $t$ (no later game) is left out at that $t$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Unconditional: findings}
+  \centering
+  \includegraphics[height=0.6\textheight,keepaspectratio]{return_unconditional_by_t_d04_gap10_bw15}\par
+  \begin{itemize}
+    \item Players who land at $R$ are 3.4 pp more likely than players who land just below $R$ to not play again within the next hour (24.9\% vs 21.5\%)
+    \item Of the players who stop \emph{because} they reached $R$, 76\% / 43\% / 11\% haven't played again 1 h / 6 h / 24 h later; of players who stop just below $R$, 69\% / 34\% / 8\%
+  \end{itemize}
+\end{frame}

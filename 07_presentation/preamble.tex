@@ -1,0 +1,77 @@
+% Preamble: theme, colours, packages and macros shared by every slide.
+
+% --- Theme -----------------------------------------------------------------
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{section in toc}[sections numbered]
+
+% Colours (UCD blue + an accent for highlights)
+\definecolor{ucdblue}{HTML}{022851}
+\definecolor{accent}{HTML}{C8102E}
+\definecolor{muted}{HTML}{6B7280}
+\setbeamercolor{frametitle}{fg=ucdblue}
+\setbeamercolor{title}{fg=ucdblue}
+\setbeamercolor{structure}{fg=ucdblue}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamerfont{frametitle}{series=\bfseries}
+
+% Footer: short title on the left, slide number on the right
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=1.2ex,leftskip=1em,rightskip=1em]{}%
+    {\color{muted}\scriptsize\insertshorttitle\hfill\insertframenumber}%
+  \end{beamercolorbox}}
+
+% Section divider slide shown automatically at each \section
+\AtBeginSection[]{%
+  \begin{frame}[plain,noframenumbering]
+    \vfill\centering
+    {\usebeamercolor[fg]{title}\Large\bfseries\insertsectionhead\par}
+    \vfill
+  \end{frame}}
+
+% --- Packages --------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}       % \toprule, \midrule, \bottomrule
+\usepackage{siunitx}        % \num{44600}, S columns for aligned estimates
+\usepackage{threeparttable} % regression tables with notes
+\usepackage{array}          % >{...} column formats
+\usepackage{multirow}       % cells spanning rows (elasticity table)
+\usepackage{graphicx}
+\usepackage{tikz}
+
+\sisetup{group-separator={,}, group-minimum-digits=4,
+         input-symbols=(), table-align-text-post=false}
+
+% Figures can be pulled straight from the analysis folders (no copying).
+% One entry per figures/ subfolder (one subfolder per model).
+\graphicspath{
+  {figures/}
+  {../01_eda/figures/}
+  {../02_analysis_bunching/figures/}
+  {../02_analysis_bunching/figures/below15/}
+  {../03_analysis_stop/figures/stop_hazard/}
+  {../03_analysis_stop/figures/stop_hazard_split/}
+  {../04_analysis_return_hazard/figures/return_horizon/}
+  {../04_analysis_return_hazard/figures/return_hazard_by_bin/}
+  {../04_analysis_return_hazard/figures/return_unconditional/}
+  {../05_analysis_pushing/figures/pushing_depth/}
+  {../05_analysis_pushing/figures/pushing_persistence/}
+  {../06_analysis_elasticity/figures/elasticity_time_depth/}
+  {../06_analysis_elasticity/figures/elasticity_support/}
+  {../06_analysis_elasticity/figures/elasticity_arc/}
+}
+
+% --- Macros ----------------------------------------------------------------
+\newcommand{\TBD}[1][TBD]{\textcolor{accent}{\textbf{[#1]}}} % placeholder
+\newcommand{\Rpost}{r^{\text{post}}_{ig}}  % post-game rating
+\newcommand{\dR}{d_{ig}}                   % post-game rating minus nearest R
+\newcommand{\stopig}{\mathit{stop}_{ig}}   % 1[game g is the session's last]
+\newcommand{\fignote}[1]{{\color{muted}\footnotesize #1}}
+% Full-width figure that leaves room for a title and a note
+\newcommand{\fig}[1]{\centering
+  \includegraphics[width=0.9\textwidth,height=0.70\textheight,keepaspectratio]{#1}\par}

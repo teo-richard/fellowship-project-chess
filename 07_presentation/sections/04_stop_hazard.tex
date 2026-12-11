@@ -1,0 +1,47 @@
+\section{Stop hazard}
+
+\begin{frame}{Stop hazard: specification}
+  One row per game; outcome = stop after game $g$:
+  \[
+    \stopig = \alpha_i + \lambda_{n(g)} + \tau \cdot 1[\dR \geq 0] + \beta_1 \dR + \beta_2 \cdot 1[\dR \geq 0]\,\dR +
+    X_{ig}'\pi + u_{ig}, \quad -15\leq \dR \leq 14
+  \]
+  \begin{itemize}
+    \item $i$ = player, $g$ = game; $\alpha_i$ player FE; $\lambda_{n(g)}$ dummies for the game's number in the session (1 \dots 19, 20+; the baseline hazard); $X_{ig}$: result, pool and $R$ dummies
+    \item SEs clustered by player
+    \item $\beta_1$ and $\beta_2$ are slopes
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Just above vs. just below}
+  \fig{stop_hazard_by_d_d04_gap10_bw15}
+  \begin{itemize}
+    \item Jump in probability of stopping at R is $+4.5pp (0.08)$
+    \item The magnitude barely changes with controls ($+4.3$pp without player FE, with or without result, pool and $R$ dummies)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Measure above and below separately}
+  \begin{itemize}
+    \item The previous stop hazard model finds the gap between "just below R" and "just above R"
+    \item Here, we look at behavior separately
+    \[
+      \stopig = \alpha_i + \lambda_{n(g)} + \sum_{k=-25}^{24}\theta_k \cdot 1[\dR=k] + f(\dR) + X_{ig}'\pi + u_{ig}, \quad -50 \le \dR \le 49
+    \]
+  \end{itemize}
+  \begin{itemize}
+    \item $\theta_k$ (in this section): the stop rate at $d = k$ minus the counterfactual $f(d)$, a cubic fitted only on games far from $R$ ($d < -25$ or $d > 24$)
+    \item Each $\theta_k$ is its own coefficient and can take on any value. They replace the slope coefficients in the previous model
+    \item Excluded region $\pm 25$: the dip below $R$ reaches about 23 points down, so a narrower one ($\pm 15$) leaves part of the dip in the far region and pulls the counterfactual down
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Including a reference region (window $d = -25 \dots 24$)}
+  \centering
+  \includegraphics[width=0.9\textwidth,height=0.56\textheight,keepaspectratio]{stop_hazard_split_d04_gap10_bw25}\par
+  \fignote{$\theta_k$ = stop rate at $d = k$ minus the counterfactual; $\delta$, $\tau$ = mean $\theta_k$ over $d = -25 \dots -1$ and $0 \dots 24$}
+  \begin{itemize}\small
+    \item Right below $R$: $\theta_{-3} = -2.2$pp; on average $\delta = -0.95$pp (0.05)
+    \item Right at $R$: $\theta_{1} = +2.0$pp; on average $\tau = +0.66$pp (0.05)
+  \end{itemize}
+\end{frame}

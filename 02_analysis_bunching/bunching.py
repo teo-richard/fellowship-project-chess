@@ -36,7 +36,7 @@ Comparisons, same estimator:
   pre-game  rating before the session's last game: players who crossed R in that
             game sit just below R, so the mass moves to d < 0, not to d = 0..14
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output (in zz_FELLOWSHIP PROJECT/02_analysis_bunching/figures/, suffix _dNN_gapGG_wWW;
 with --below V > 0, in figures/belowV/ with suffix _dNN_gapGG_wWW_belowV):
   bunching_pooled            counts by d, counterfactual, bins of interest
@@ -74,6 +74,8 @@ _spec = importlib.util.spec_from_file_location(
     "build_panel", ROOT / "01_download_and_build" / "02_build_panel.py")
 build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "00_sessions"))
+import sessions  # noqa: E402  (the session file: every player-game with its session)
 
 _args = argparse.ArgumentParser()
 _args.add_argument("--gap", type=int, default=10,
@@ -85,10 +87,9 @@ _args.add_argument("--below", type=int, default=0,
 ARGS = _args.parse_args()
 
 QUIT_GAP_MIN = ARGS.gap
-build_panel.SESSION_GAP_MIN = QUIT_GAP_MIN  # add_sessions reads this global
 
 DAYS = build_panel.DAYS
-DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
+DATES = sessions.DATES
 INTEREST = ARGS.width  # bins of interest d = 0 ... INTEREST - 1
 BELOW = ARGS.below  # bins just below R with their own dummy: d = -BELOW ... -1
 TAG = f"d{DAYS:02d}_gap{QUIT_GAP_MIN}_w{INTEREST}" + (f"_below{BELOW}" if BELOW else "")
@@ -108,32 +109,14 @@ SEED = 42
 POOLS = ["ultrabullet", "bullet", "blitz", "rapid", "classical"]
 
 
-def rating_pool(tc):
-    """Lichess rating pool from a 'base+inc' time-control string (as in 01_eda/time_control_mixing.py)."""
-    base = tc.str.split("+").list.get(0, null_on_oob=True).cast(pl.Int64, strict=False)
-    inc = tc.str.split("+").list.get(1, null_on_oob=True).cast(pl.Int64, strict=False)
-    est = base + 40 * inc
-    return (pl.when(tc == "-").then(pl.lit("correspondence"))
-            .when(est < 30).then(pl.lit("ultrabullet"))
-            .when(est < 180).then(pl.lit("bullet"))
-            .when(est < 480).then(pl.lit("blitz"))
-            .when(est < 1500).then(pl.lit("rapid"))
-            .when(est.is_not_null()).then(pl.lit("classical")))
-
-
 def player_games():
     """Every player-game (all time controls) with sessions, pool and pre/post rating."""
-    pg = build_panel.add_sessions(build_panel.player_games(build_panel.ALL_GAMES))
-    diffs = pl.read_parquet(build_panel.ALL_GAMES,
-                            columns=["game_id", "white_rating_diff", "black_rating_diff"])
-    pg = pg.join(diffs, on="game_id", how="left").with_columns(
-        rating_diff=pl.when(pl.col("color") == "white")
-        .then(pl.col("white_rating_diff")).otherwise(pl.col("black_rating_diff")),
-        pool=rating_pool(pl.col("time_control")),
+    pg = sessions.load(QUIT_GAP_MIN, [
+        "player_id", "session_id", "game_in_session", "session_n_games", "end_utc",
+        "time_control", "pool", "own_elo", "rating_diff", "is_tournament", "is_bot", "opp_is_bot"])
+    return pg.with_columns(
         is_last=pl.col("game_in_session") == pl.col("session_n_games"),
-        player_id=pl.col("player").rank("dense").cast(pl.Int64) - 1,
-    )
-    return pg.with_columns(post_elo=pl.col("own_elo") + pl.col("rating_diff"))
+        post_elo=pl.col("own_elo") + pl.col("rating_diff"))
 
 
 def drop_steps(df, label):
@@ -376,7 +359,7 @@ def save(fig, name):
 
 
 def main():
-    print(f"Building sessions from {build_panel.ALL_GAMES.name} "
+    print(f"Building sessions from {sessions.SOURCE} "
           f"(break > {QUIT_GAP_MIN} min ends a session) ...", flush=True)
     pg = player_games()
     n_players = pg["player_id"].max() + 1

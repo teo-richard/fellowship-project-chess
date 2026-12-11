@@ -151,6 +151,29 @@ The own-level bins barely change β once the cubic is in. The versions with and 
 
 ---
 
+### Check: placebo at R + 60 instead of R + 50 (`--placebo 60`)
+
+Same script and controls, X = 25, with the placebo threshold at T = R + 60 (band R + 35 … R + 59, still clear of the excess above R, which fades by about +17, and of the dip below the next R, which starts about 23 points below it). Placebo T = 660 … 2460 without 1460 and 1560 (the 1500 hole). 3,703,889 episodes after dropping players with one episode (1,938,029 real, 1,765,860 placebo). Figure: `figures/pushing_persistence/pushing_persistence_d04_gap10_x25_p60.png`.
+
+| Outcome: reached (X = 25) | Placebo R + 50 | **Placebo R + 60** |
+|---|---|---|
+| Raw shares, real / placebo | 0.160 / 0.152 | 0.158 / 0.154 |
+| Player FE, 100-point band dummies | +0.0451 (0.0007) | +0.0295 (0.0008) |
+| Player FE, cubic in T | +0.0116 (0.0007) | **−0.0102** (0.0006) |
+| **Player FE, cubic in T, own-level bins (main)** | **+0.0113** (0.0006), +7.4% | **+0.0067** (0.0006), +4.4% |
+| No FE, cubic in T | +0.0074 (0.0004) | +0.0064 (0.0004) |
+| No FE, cubic in T, own-level bins | +0.0076 (0.0004) | +0.0072 (0.0004) |
+| Games played after entry (main) | +0.116 (0.008), +7% | +0.030 (0.008), +1.7% |
+| β by distance 1–5 / 6–10 / 11–15 / 16–20 / 21–25 | +0.012 / +0.012 / +0.011 / +0.011 / +0.010 | +0.005 / +0.010 / +0.008 / +0.007 / +0.006 (SEs 0.0008–0.0012) |
+| β from below / from above / in band | +0.012 / +0.007 / +0.014 | +0.002 (0.0009) / −0.001 (0.0011) / +0.015 (0.0008) |
+
+- **β stays positive and significant (t ≈ 11) but falls by 40%**, to +0.67 pp (4.4% of the placebo share), the bottom of the earlier +0.7 to +1.2 pp range. The raw real − placebo gap also halves (0.8 → 0.4 pp).
+- **The FE versions are fragile; the no-FE versions aren't.** Without player FE, β is +0.6 to +0.7 pp with either placebo. With player FE, the cubic-only β flips sign (+1.2 → −1.0 pp), and only the own-level bins bring it back. So with FE, β depends on how well the controls handle where a player is relative to their own usual rating, and the placebo position changes that. This is the same unexplained FE vs no-FE gap as above; the R + 60 check suggests the FE value at R + 50 (+1.1 pp) is the high end, and about +0.7 pp is the safer number.
+- **The extra games mostly disappear** (+0.12 → +0.03), and the split by entry type changes: the effect now comes almost only from episodes that start already in the band, with none from a win into it (from below) or a loss from above. The finding that a loss weakens the pull doesn't hold here.
+- So the existence of a round-number premium in reaching R survives the change of placebo, but its size, the extra games and the breakdowns don't.
+
+---
+
 ## Reading the two together
 
 - **Measure 1** says *when* players push: mostly after a win that moved them closer, and most strongly in the last few points below R.
@@ -161,4 +184,4 @@ The own-level bins barely change β once the cubic is in. The versions with and 
 
 - 30- and 60-minute quitting cutoffs for both measures.
 - Measure 1: split S = 1 above R into wins that crossed R and wins from already above it; degrees 1 and 5.
-- Measure 3: explain the remaining gap between the FE and no-FE β; per-R β (B3: do 1000 and 2000 sit above the trend through their neighbours?).
+- Measure 3: explain the remaining gap between the FE and no-FE β, which the R + 60 placebo makes larger; other placebo offsets (R + 40, R + 70) and averaging over several; per-R β (B3: do 1000 and 2000 sit above the trend through their neighbours?).

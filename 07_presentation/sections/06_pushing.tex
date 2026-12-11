@@ -1,0 +1,86 @@
+\section{Pushing}
+
+\begin{frame}{Pushing toward $R$}
+  \begin{itemize}
+    \item \textbf{Depth:} dip in stopping near $R$ after a win vs after a loss. Below $R$ these are a successful push (win from below) and a failed one (loss from below)
+    \item \textbf{Persistence:} share of players within 25 points below a threshold who reach it in the same session, real $R$ vs placebo $R+50$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Depth: specification}
+  One row per game with $-50 \le d \le 49$; $S_{ig} = 1$ if game $g$ was a win, $0$ if a loss (draws and falls from $\ge R$ to $< R$ dropped)
+  \[
+    \begin{aligned}
+      \stopig = {} & \alpha_i + \lambda_{n(g)} + \textstyle\sum_{k=-25}^{24} \varphi_k \cdot 1[\dR=k] + \sum_{k \in K_0} \theta_k \cdot 1[\dR=k] \, S_{ig} \\
+      & + f(\dR) + S_{ig} f_S(\dR) + \kappa S_{ig} + X_{ig}'\pi + u_{ig}
+    \end{aligned}
+  \]
+  \begin{itemize}\small
+    \item $\varphi_k$, $\theta_k$: one dummy per point $d = k$ in $-25 \ldots 24$ (those above $R$ keep the extra stopping at $R$ out of the counterfactual); $X_{ig}$: pool and $R$ dummies
+    \item $f$, $f_S$ (and $\kappa$): cubics fitted on games far from $R$ ($d < -25$ or $d > 24$): the stop rate \emph{without} a round number, for losses and for wins
+    \item $\varphi_k$: stop rate after a loss at $d = k$ minus its counterfactual; $\varphi_k + \theta_k$: the same after a win
+    \item $\theta_k$ (here): win $-$ loss difference at $d = k$, not the dip as in the stop-hazard split. Report $\sum \theta_k$ over $d = -25 \ldots -7$: negative = players push harder after a win
+    \item Below $R$: $S = 1$ is a successful push, $S = 0$ a failed push. At or above $R$, $S$ is just win vs loss: wins mix players who crossed $R$ with players already above it; losses all started above $R$
+    \item $K_0 = \{-25, \ldots, -7\} \cup \{0, \ldots, 24\}$: a loss can't land just below $R$, so below $R$ wins and losses are compared only at $d \le -7$ (at $d = -6 \ldots -1$ only $\varphi_k$, the win effect)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Pushing: depth}
+  \centering
+  \includegraphics[width=0.9\textwidth,height=0.58\textheight,keepaspectratio]{pushing_depth_d04_gap10_bw25_deg3}\par
+  \begin{itemize}
+    \item After successful push from below: $0.88$pp less likely to stop than CF predicts
+    \item After a failed push from below: $0.33$pp less likely to stop than CF predicts
+    \item So while R pulls players after wins and losses, the pull is stronger after a win
+    \item Above R, a win results in greater percentage point increase in stopping relative to its CF than losing
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Depth: wins vs losses in levels}
+  \centering
+  Raw share of games followed by a stop
+  \medskip
+
+  \begin{tabular}{lccc}
+    \toprule
+    Where the game lands & After a win & After a loss & Gap (win $-$ loss) \\
+    \midrule
+    Far from $R$ ($d < -25$ or $d > 24$) & 0.303 & 0.358 & $-5.5$ pp \\
+    Just below $R$ ($d = -25 \ldots -1$) & 0.287 & 0.351 & $\mathbf{-6.4}$ \textbf{pp} \\
+    Just above $R$ ($d = 0 \ldots 24$) & 0.317 & 0.362 & $\mathbf{-4.5}$ \textbf{pp} \\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \raggedright
+  \begin{itemize}\small
+    \item Wins stop less than losses everywhere, so in general winning keeps people playing
+    \item Just below $R$ the gap widens. After a win, players push more towards $R$
+    \item Just above $R$ the gap narrows.
+  \end{itemize}
+  \fignote{Raw means, same sample as the depth figure; the figure shows regression estimates}
+\end{frame}
+
+\begin{frame}{Persistence: specification}
+  One row per episode $e$: the first game in a session (and pool) that lands within 25 points below a threshold $T$
+  \[
+    \text{reached}_e = \alpha_i + \beta \, \text{Real}_e + \sum_{q=1}^{25} \gamma_q \cdot 1[\text{gap}_e = q] + \text{entry}_e + \lambda_{n(e)} + c(T_e) + X_e'\pi + u_e
+  \]
+  \begin{itemize}
+    \item reached = 1 if the player gets to $T$ or above before the session ends
+    \item Real = 1 if $T$ is a round number $R$, 0 if a placebo $T = R + 50$. A rating moves the same way at 1550 as at 1600, so without round-number effects $\beta = 0$
+    \item $\beta$: how much more likely players are to reach a round number than a placebo from the same starting distance, averaged over starting distances of 1--25 points
+    \item gap = $T$ minus the rating at entry (one dummy per point); entry = how they got into the band (a win, a loss, or the session's first game)
+    \item $c(T)$: cubic in $T$, so each $R$ is compared with the placebos on both sides; $\lambda_{n(e)}$: number in the session of the entry game; $X_e$: pool, the player's rating relative to their own average
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Pushing: persistence}
+  \centering
+  \includegraphics[width=0.9\textwidth,height=0.58\textheight,keepaspectratio]{pushing_persistence_d04_gap10_x25}\par
+  \begin{itemize}
+    \item Average over episodes: $\beta = +1.13$ pp (0.06), so on average, players entering the window below R are slightly more likely to reach R than players entering below a placebo threshold are to reach that placebo threshold
+    \item Placebo at $R + 60$: $\beta = +0.67$ pp (0.06)
+  \end{itemize}
+  
+\end{frame}

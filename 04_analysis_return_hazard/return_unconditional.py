@@ -21,7 +21,7 @@ demeaning; controls partialled out (Frisch-Waugh); SEs clustered by player.
 
 Sample: return_common.py (the stop_hazard.py drops; R = 1500 left out).
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output: zz_FELLOWSHIP PROJECT/04_analysis_return_hazard/figures/return_unconditional/return_unconditional_by_t_TAG.png
         (tau_t with a 95% CI for each t); TAG = dNN_gapGG_bwBB (+ _pool). Tables printed.
 

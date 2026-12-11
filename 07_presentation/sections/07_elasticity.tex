@@ -1,0 +1,105 @@
+\section{Elasticity}
+
+\begin{frame}{Does pushing respond to its price?}
+  \begin{itemize}
+    \item Price of one more game: its maximum length in minutes, $m = 2\,(\text{base} + 40 \times \text{increment})$
+      \begin{itemize}
+        \item e.g.\ 3+0 $\to$ 6 min, 5+0 $\to$ 10 min, 10+0 $\to$ 20 min
+      \end{itemize}
+    \item $\tilde m = \ln m - \bar m$, with $\bar m$ the pool mean: compare time controls \emph{within} a pool (3+0 vs 5+0), not bullet vs rapid
+    \item Two measures of pushing
+      \begin{itemize}
+        \item \textbf{Dip}: extra continuing just below $R$, $\sum_{k<0}\theta_k$ (every game)
+        \item \textbf{Persistence}: extra share who reach a real $R$ vs a placebo $R+50$, $\beta$
+      \end{itemize}
+    \item Two ways to measure the elasticity: a \textbf{point} elasticity at the average length, and \textbf{arc} elasticities between real time controls
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Point elasticity: a straight line in $\tilde m$ per pool}
+  Each pool $p$ its own dip \emph{and} its own slope (bullet the reference); every per-$d$ dummy and the counterfactual interacted with $\tilde m$:
+  \[
+    \begin{aligned}
+      \stopig = {} & \alpha_i + \lambda_{n(g)} + \textstyle\sum_{k=-25}^{24} \big(\theta_k + \psi_{p,k} + (\varphi_k + \varphi_{p,k})\, \tilde m_{ig}\big)\, 1[\dR = k] \\
+      & + f_p(\dR) + \tilde m_{ig}\, f_{m,p}(\dR) + \kappa_p\, \tilde m_{ig} + X_{ig}'\pi + u_{ig}
+    \end{aligned}
+  \]
+  \begin{itemize}\footnotesize
+    \setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+    \item $f_p + \tilde m f_{m,p} + \kappa_p \tilde m$: counterfactual, a cubic in $d$ per pool fitted far from $R$, moving with $\tilde m$ so length's general effect on stopping stays out of the dip
+    \item $\theta_k$, $\varphi_k$: bullet's dip at $d = k$ at its average length and its change per unit of $\tilde m$; $\psi_{p,k}$, $\varphi_{p,k}$: pool $p$'s differences from bullet ($0$ for bullet). Slopes come only from games \emph{within} a pool
+    \item Pool $p$'s dip is a line in $\tilde m$, $\text{dip}_p(\tilde m) = \sum_{k<0}(\theta_k + \psi_{p,k}) + \tilde m \sum_{k<0}(\varphi_k + \varphi_{p,k})$; at its average length ($d\tilde m = d\ln m$)
+      \[
+        \varepsilon_p(0) = \frac{d \ln \text{dip}_p}{d \ln m}\Big|_{\tilde m = 0} = \frac{\sum_{k<0}(\varphi_k + \varphi_{p,k})}{\sum_{k<0}(\theta_k + \psi_{p,k})}
+      \]
+    \item Averaged over pools: the same ratio with $\psi_{p,k}$ and $\varphi_{p,k}$ replaced by their game-weighted averages; one slope for all pools ($\varphi_{p,k} = 0$) is testable
+    \item Persistence: $\text{reached}_e = \alpha_i + (\beta + \beta_p)\, \text{Real}_e + (\beta_m + \beta_{m,p})\, \text{Real}_e \cdot \tilde m_e + \kappa_p \tilde m_e + \dots$, so $\varepsilon_p(0) = \frac{\beta_m + \beta_{m,p}}{\beta + \beta_p}$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Arc elasticity: no straight line}
+  \begin{itemize}
+    \item Give each common time control $c$ its own dip $Y_c$ (own counterfactual) and its own premium $\beta_c$
+    \item Compare two time controls $A$ and $B$ of the same pool with the \textbf{midpoint} formula:
+      \[
+        \varepsilon_{AB} = \frac{(Y_B - Y_A) \,/\, \tfrac{1}{2}(Y_A + Y_B)}{(m_B - m_A) \,/\, \tfrac{1}{2}(m_A + m_B)}
+      \]
+    \item Both \% changes use the average of the two ends, so $A \to B$ and $B \to A$ give the same number
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Bullet dip & 1+0 & 2+1 \\
+    \midrule
+    Max minutes $m$ & 2.0 & 5.33 \\
+    Dip $Y$ & $-0.281$ & $-0.150$ \\
+    \bottomrule
+  \end{tabular}
+  \qquad
+  $\varepsilon = \dfrac{0.131 / (-0.216)}{3.33 / 3.67} = \dfrac{-0.61}{+0.91} = -0.67$
+\end{frame}
+
+\begin{frame}{Point vs arc elasticities}
+  \fig{elasticity_arc_d04_gap10_bw25_x25}
+  \fignote{Blue: each time control's own value. Coloured arrows: arcs (values in each panel's box). Grey: each pool's own straight line (own level and slope), its point elasticity at the diamond.}
+\end{frame}
+
+\begin{frame}{Point vs arc elasticities: numbers}
+  \centering
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    & & Dip & Persistence \\
+    \midrule
+    \textbf{Point}, own slope & bullet & $-0.52$ (0.19) & $-0.55$ (0.18) \\
+    & blitz & $-0.80$ (0.26) & $-0.98$ (0.35) \\
+    & rapid & $+1.15$ (0.82) & $-1.25$ (0.78) \\
+    & averaged over pools & $-0.41$ (0.18) & $-0.87$ (0.21) \\
+    & test: same slope in every pool & $p = 0.047$ & $p = 0.92$ \\
+    \multicolumn{2}{@{}l}{\quad one slope for all pools ($\varphi_{p,k} = 0$)} & $-0.55$ (0.16) & $-0.83$ (0.18) \\
+    \midrule
+    \textbf{Arc}, midpoint & bullet 1+0 $\to$ 2+1  & $-0.67$ (0.31) & $-0.68$ (0.26) \\
+    & blitz 3+0 $\to$ 5+0   & $-0.92$ (0.38) & $-1.31$ (0.55) \\
+    & blitz 3+0 $\to$ 5+3   & $-0.99$ (0.45) & $-1.04$ (0.55) \\
+    & rapid 10+0 $\to$ 10+5  & $+1.53$ (1.13) & $-0.67$ (1.69) \\
+    & rapid 10+0 $\to$ 15+10 & $+0.75$ (0.64) & $-1.79$ (2.39) \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.2em}
+  \fignote{1--4 Aug 2026, 10-min break; player FE, SEs clustered by player (delta method). Straight line not rejected in any pool ($p = 0.28$--$0.79$).}
+\end{frame}
+
+\begin{frame}{Elasticity: takeaways}
+  \begin{itemize}\small
+    \item \textbf{Pushing falls when games take longer}: averaged over pools (each its own slope), a 1\% longer game makes the dip $0.41\%$ (0.18) shallower and the round-number premium $0.87\%$ (0.21) smaller
+    \item \textbf{Bullet and blitz drive it}: dip $-0.52$ and $-0.80$, persistence $-0.55$ and $-0.98$; their arcs, with no straight line imposed, agree ($-0.67$ to $-1.31$)
+    \item \textbf{Rapid's dip doesn't fall with length}: $+1.15$ (0.82), and its arcs are positive too (all imprecise); its persistence premium does fall ($-1.25$, 0.78)
+    \item \textbf{One slope fits persistence} ($p = 0.92$; $-0.83$ vs $-0.87$) \textbf{but not the dip} ($p = 0.047$): one slope gives $-0.55$, with rapid borrowing bullet's and blitz's slope
+    \item \textbf{More than ``play less in general''?} Longer games also raise stopping everywhere. Net of that, the dip still shrinks as a share of stopping ($-0.66$, 0.18) but not clearly as a share of continuing ($-0.29$, 0.18); persistence shrinks on both scales ($-0.57$ and $-0.87$, one slope)
+    \item Caveats
+      \begin{itemize}
+        \item The price is the nominal maximum length; choosing a time control is itself a choice
+        \item The slope compares switchers \emph{and} different players; a switcher-only version is still to do
+      \end{itemize}
+  \end{itemize}
+\end{frame}

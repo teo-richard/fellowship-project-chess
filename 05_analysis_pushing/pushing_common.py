@@ -29,27 +29,16 @@ _spec = importlib.util.spec_from_file_location(
     "build_panel", ROOT / "01_download_and_build" / "02_build_panel.py")
 build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "00_sessions"))
+import sessions  # noqa: E402  (the session file: every player-game with its session)
 
 DAYS = build_panel.DAYS
-DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
+DATES = sessions.DATES
 ROUNDS = [r for r in range(600, 2501, 100) if r != 1500]  # same as bunching.py
 HALF = 50  # window R-50 ... R+49
 POOLS = ["ultrabullet", "bullet", "blitz", "rapid", "classical"]
 G_CAP = 20  # game-in-session dummies 1 ... 19, 20+
 FIG_DIR = Path(__file__).resolve().parent / "figures"  # one subfolder per script
-
-
-def rating_pool(tc):
-    """Lichess rating pool from a 'base+inc' time-control string (same as bunching.py)."""
-    base = tc.str.split("+").list.get(0, null_on_oob=True).cast(pl.Int64, strict=False)
-    inc = tc.str.split("+").list.get(1, null_on_oob=True).cast(pl.Int64, strict=False)
-    est = base + 40 * inc
-    return (pl.when(tc == "-").then(pl.lit("correspondence"))
-            .when(est < 30).then(pl.lit("ultrabullet"))
-            .when(est < 180).then(pl.lit("bullet"))
-            .when(est < 480).then(pl.lit("blitz"))
-            .when(est < 1500).then(pl.lit("rapid"))
-            .when(est.is_not_null()).then(pl.lit("classical")))
 
 
 def max_minutes(tc):
@@ -63,23 +52,16 @@ def max_minutes(tc):
 
 def player_games(gap_min):
     """Every player-game (all time controls): sessions, pool, pre/post rating, stop."""
-    build_panel.SESSION_GAP_MIN = gap_min  # add_sessions reads this global
-    pg = build_panel.add_sessions(build_panel.player_games(build_panel.ALL_GAMES))
-    diffs = pl.read_parquet(build_panel.ALL_GAMES,
-                            columns=["game_id", "white_rating_diff", "black_rating_diff"])
-    pg = pg.join(diffs, on="game_id", how="left").with_columns(
-        rating_diff=pl.when(pl.col("color") == "white")
-        .then(pl.col("white_rating_diff")).otherwise(pl.col("black_rating_diff")),
-        pool=rating_pool(pl.col("time_control")),
-        max_min=max_minutes(pl.col("time_control")),
-        stop=(pl.col("game_in_session") == pl.col("session_n_games")).cast(pl.Int8),
-        session_start=pl.col("start_utc").min().over("session_id"),
-        session_end=pl.col("end_utc").max().over("session_id"),
-        player_id=pl.col("player").rank("dense").cast(pl.Int64) - 1,
-    )
-    return pg.select("player_id", "session_id", "game_in_session", "stop", "score", "pool", "max_min",
-                     "own_elo", "rating_diff", "end_utc", "session_start", "session_end",
-                     "is_tournament", "is_bot", "opp_is_bot").with_columns(
+    pg = sessions.load(gap_min, [
+        "player_id", "session_id", "game_in_session", "session_n_games", "score", "pool",
+        "time_control", "own_elo", "rating_diff", "end_utc", "session_start", "session_end",
+        "is_tournament", "is_bot", "opp_is_bot"])
+    return pg.select(
+        "player_id", "session_id", "game_in_session",
+        (pl.col("game_in_session") == pl.col("session_n_games")).cast(pl.Int8).alias("stop"),
+        "score", "pool", max_minutes(pl.col("time_control")).alias("max_min"),
+        "own_elo", "rating_diff", "end_utc", "session_start", "session_end",
+        "is_tournament", "is_bot", "opp_is_bot").with_columns(
         pre_elo=pl.col("own_elo"), post_elo=pl.col("own_elo") + pl.col("rating_diff"))
 
 
@@ -195,13 +177,22 @@ def dummies(a, levels):
 # --- Persistence episodes (pushing_persistence.py, 06_analysis_elasticity) ----------
 
 PERSIST_REAL_T = ROUNDS
-PERSIST_PLACEBO_T = [r + 50 for r in range(600, 2401, 100) if r + 50 not in (1450, 1550)]
 
 
-def persistence_episodes(gap_min, X):
+def placebo_thresholds(offset=50):
+    """Placebo T = r + offset for r = 600 ... 2400, without the two next to the 1500 hole
+    (r = 1400, 1500: their band or T itself falls in 1450-1549). offset 50 gives
+    650 ... 2450 without 1450 and 1550."""
+    return [r + offset for r in range(600, 2401, 100) if r not in (1400, 1500)]
+
+
+PERSIST_PLACEBO_T = placebo_thresholds(50)
+
+
+def persistence_episodes(gap_min, X, offset=50):
     """Episodes for the persistence measure (pushing_persistence.py docstring): first game of a
     session, per pool and threshold T, landing 1 ... X below T; reached, games after, gap,
-    entry type, own level, log max minutes."""
+    entry type, own level, max minutes and its log (m_all, m_pool). offset = placebo T - R (50 main)."""
     print(f"Building sessions (break > {gap_min} min ends a session) ...", flush=True)
     g = drop_steps(player_games(gap_min), gap_min)
     n = g.height
@@ -214,13 +205,13 @@ def persistence_episodes(gap_min, X):
     g = g.with_columns(own_mean=pl.col("pre_elo").mean().over(["player_id", "pool"]))
 
     post = pl.col("post_elo")
-    q = post - 50
+    q = post - offset
     cand = pl.concat([
         g.filter(post % 100 >= 100 - X).with_columns(T=(post // 100 + 1) * 100, real=pl.lit(1, pl.Int8)),
-        g.filter(q % 100 >= 100 - X).with_columns(T=(q // 100 + 1) * 100 + 50, real=pl.lit(0, pl.Int8)),
+        g.filter(q % 100 >= 100 - X).with_columns(T=(q // 100 + 1) * 100 + offset, real=pl.lit(0, pl.Int8)),
     ])
     cand = cand.filter(((pl.col("real") == 1) & pl.col("T").is_in(PERSIST_REAL_T))
-                       | ((pl.col("real") == 0) & pl.col("T").is_in(PERSIST_PLACEBO_T)))
+                       | ((pl.col("real") == 0) & pl.col("T").is_in(placebo_thresholds(offset))))
     ep = (cand.sort("game_in_session")
           .group_by(["session_id", "pool", "T"], maintain_order=False)
           .first()
@@ -246,7 +237,7 @@ def persistence_episodes(gap_min, X):
     ).with_columns(m_all=pl.col("lm") - pl.col("lm").mean(),
                    m_pool=pl.col("lm") - pl.col("lm").mean().over("pool"),
     ).select("player_id", "session_id", "pool", "T", "real", "g0", "gap", "entry", "band", "dev",
-             "m_all", "m_pool", "reached", "games_after")
+             "max_min", "m_all", "m_pool", "reached", "games_after")
     print(f"Episodes: {ep.height:,} ({(ep['real'] == 1).sum():,} real, "
           f"{(ep['real'] == 0).sum():,} placebo) in {ep['session_id'].n_unique():,} sessions")
     ep, n1 = drop_singletons(ep)

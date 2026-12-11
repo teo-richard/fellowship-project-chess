@@ -1,7 +1,9 @@
 """
 Pushing, measure 3: persistence. Among players who get within X points below a
 threshold T during a session, what share reach T before they stop, for a real round
-number (T = R) vs a placebo threshold nobody cares about (T = R + 50)?
+number (T = R) vs a placebo threshold nobody cares about (T = R + 50; --placebo P
+gives T = R + P, e.g. 60, with placebo T = R + P for R = 600 ... 2400 without 1400 + P
+and 1500 + P, and figures tagged _pP)?
 
 Without round-number effects the two shares should be equal: a rating moves the same
 way at 1550 as at 1600. The placebo band (R+50-X ... R+49) is outside both the dip
@@ -43,13 +45,14 @@ can't see whether they would have reached T). Real T = 600 ... 2500 without 1500
 placebo T = 650 ... 2450 without 1450 and 1550 (the 1500 hole: new accounts start at
 1500, so ratings near it are left out). Players with one episode are dropped.
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output: zz_FELLOWSHIP PROJECT/05_analysis_pushing/figures/pushing_persistence/pushing_persistence_dNN_gapGG_xXX.png;
         tables printed.
 
 Usage:
   uv run "zz_FELLOWSHIP PROJECT/05_analysis_pushing/pushing_persistence.py"           # main: 10 min, X = 25
   uv run "zz_FELLOWSHIP PROJECT/05_analysis_pushing/pushing_persistence.py" --x 15
+  uv run "zz_FELLOWSHIP PROJECT/05_analysis_pushing/pushing_persistence.py" --placebo 60  # placebo R + 60
   uv run "zz_FELLOWSHIP PROJECT/05_analysis_pushing/pushing_persistence.py" --check   # 5% of players vs statsmodels
 """
 
@@ -65,17 +68,19 @@ from plot_style import plt
 _args = argparse.ArgumentParser()
 _args.add_argument("--gap", type=int, default=10, help="quitting cutoff (minutes)")
 _args.add_argument("--x", type=int, default=25, help="band below T: T - x ... T - 1")
+_args.add_argument("--placebo", type=int, default=50, help="placebo T = R + placebo (50 main)")
 _args.add_argument("--check", action="store_true", help="5%% of players vs statsmodels")
 ARGS = _args.parse_args()
 
 X = ARGS.x
-TAG = f"d{pc.DAYS:02d}_gap{ARGS.gap}_x{X}"
+P = ARGS.placebo
+TAG = f"d{pc.DAYS:02d}_gap{ARGS.gap}_x{X}" + ("" if P == 50 else f"_p{P}")
 GAP_BINS = [(a, min(a + 4, X)) for a in range(1, X + 1, 5)]
 ENTRY = ["from below", "from above", "in band"]
 
 
 def episodes():
-    return pc.persistence_episodes(ARGS.gap, X)
+    return pc.persistence_episodes(ARGS.gap, X, P)
 
 
 class Design:
@@ -128,7 +133,7 @@ def plot(ep, bins_res):
     fig, ax = pc.plot_style.new_figure()
     fig.set_size_inches(9, 5)
     for real, color, lab in [(1, pc.plot_style.SERIES, "real round number (T = R)"),
-                             (0, pc.plot_style.SERIES_2, "placebo (T = R + 50)")]:
+                             (0, pc.plot_style.SERIES_2, f"placebo (T = R + {P})")]:
         sub = t.filter(pl.col("real") == real)
         ax.plot(sub["gap"], sub["reached"], "o-", ms=3.5, color=color, label=lab, linewidth=1.2)
     ax.set_xticks([1, 5, 10, 15, 20, 25][: 1 + X // 5])

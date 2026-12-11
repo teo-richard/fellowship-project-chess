@@ -29,7 +29,7 @@ whether the player came back). R = 1500 is left out (new accounts start there), 
 1450-1549 is never used. Players with one game in the sample add nothing once the
 player FE is absorbed and are dropped from all three columns.
 
-Input:  games/all_games_aug2026_dNN.parquet
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 Output: zz_FELLOWSHIP PROJECT/03_analysis_stop/figures/stop_hazard/stop_hazard_by_d_dNN_gapGG_bwBB.png
         (stop rate by d over the full window, raw and within-player); tables printed.
 
@@ -57,6 +57,8 @@ _spec = importlib.util.spec_from_file_location(
     "build_panel", ROOT / "01_download_and_build" / "02_build_panel.py")
 build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "00_sessions"))
+import sessions  # noqa: E402  (the session file: every player-game with its session)
 
 _args = argparse.ArgumentParser()
 _args.add_argument("--gap", type=int, default=10,
@@ -66,10 +68,9 @@ _args.add_argument("--bw", type=int, default=15,
 ARGS = _args.parse_args()
 
 QUIT_GAP_MIN = ARGS.gap
-build_panel.SESSION_GAP_MIN = QUIT_GAP_MIN  # add_sessions reads this global
 BW = ARGS.bw
 DAYS = build_panel.DAYS
-DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
+DATES = sessions.DATES
 TAG = f"d{DAYS:02d}_gap{QUIT_GAP_MIN}_bw{BW}"
 FIG_DIR = Path(__file__).resolve().parent / "figures" / "stop_hazard"
 
@@ -79,36 +80,17 @@ POOLS = ["ultrabullet", "bullet", "blitz", "rapid", "classical"]
 G_CAP = 20  # game-in-session dummies 1 ... 19, 20+
 
 
-def rating_pool(tc):
-    """Lichess rating pool from a 'base+inc' time-control string (same as bunching.py)."""
-    base = tc.str.split("+").list.get(0, null_on_oob=True).cast(pl.Int64, strict=False)
-    inc = tc.str.split("+").list.get(1, null_on_oob=True).cast(pl.Int64, strict=False)
-    est = base + 40 * inc
-    return (pl.when(tc == "-").then(pl.lit("correspondence"))
-            .when(est < 30).then(pl.lit("ultrabullet"))
-            .when(est < 180).then(pl.lit("bullet"))
-            .when(est < 480).then(pl.lit("blitz"))
-            .when(est < 1500).then(pl.lit("rapid"))
-            .when(est.is_not_null()).then(pl.lit("classical")))
-
-
 def player_games():
     """Every player-game (all time controls) with sessions, pool, post-game rating and stop."""
-    pg = build_panel.add_sessions(build_panel.player_games(build_panel.ALL_GAMES))
-    diffs = pl.read_parquet(build_panel.ALL_GAMES,
-                            columns=["game_id", "white_rating_diff", "black_rating_diff"])
-    pg = pg.join(diffs, on="game_id", how="left").with_columns(
-        rating_diff=pl.when(pl.col("color") == "white")
-        .then(pl.col("white_rating_diff")).otherwise(pl.col("black_rating_diff")),
-        pool=rating_pool(pl.col("time_control")),
-        stop=(pl.col("game_in_session") == pl.col("session_n_games")).cast(pl.Int8),
-        session_start=pl.col("start_utc").min().over("session_id"),
-        player_id=pl.col("player").rank("dense").cast(pl.Int64) - 1,
-    )
-    return pg.select("player_id", "session_id", "game_in_session", "stop", "score", "pool",
-                     "own_elo", "rating_diff", "end_utc", "session_start", "is_tournament",
-                     "is_bot", "opp_is_bot").with_columns(
-        post_elo=pl.col("own_elo") + pl.col("rating_diff"))
+    pg = sessions.load(QUIT_GAP_MIN, [
+        "player_id", "session_id", "game_in_session", "session_n_games", "score", "pool",
+        "own_elo", "rating_diff", "end_utc", "session_start", "is_tournament", "is_bot",
+        "opp_is_bot"])
+    return pg.select(
+        "player_id", "session_id", "game_in_session",
+        (pl.col("game_in_session") == pl.col("session_n_games")).cast(pl.Int8).alias("stop"),
+        "score", "pool", "own_elo", "rating_diff", "end_utc", "session_start", "is_tournament",
+        "is_bot", "opp_is_bot").with_columns(post_elo=pl.col("own_elo") + pl.col("rating_diff"))
 
 
 def drop_steps(df):
@@ -224,7 +206,7 @@ def plot_by_d(full, rd_sample_coefs):
 
 
 def main():
-    print(f"Building sessions from {build_panel.ALL_GAMES.name} "
+    print(f"Building sessions from {sessions.SOURCE} "
           f"(break > {QUIT_GAP_MIN} min ends a session) ...", flush=True)
     pg = player_games()
     print(f"{pg.height:,} player-games, {pg['session_id'].n_unique():,} sessions")

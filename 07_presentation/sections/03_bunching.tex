@@ -1,0 +1,31 @@
+\section{Bunching}
+
+\begin{frame}{Bunching: method}
+  \begin{itemize}
+    \item Stack the windows around all round numbers into one histogram of session-ending ratings
+    \item Fit a polynomial counterfactual with p = 3, leaving out a window near R (E.g. $R ... R + 14$ would be 15 bins)
+    \item Excess mass $b$ as a share of the counterfactual; player-level bootstrap SEs
+    \item Findings very similar at different quitting cutoffs (30 and 60 minutes), narrower window $R \dots R + 9$, and polynomials 1 and 5
+    \item In general, longer cutoffs gives slightly more bunching (10 min vs. 30 min vs. 60 min)
+    \item A narrower window gives a greater bunching estimate because the excess is concentrated just above R
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Window at R ... R + 14}
+  \fig{bunching_pooled_d04_gap10_w15}
+    \begin{itemize}
+      \item $+4.7\% (0.2\%)$ excess sessions
+      \item Placebo predicts $+0.2\%$, so placebo predicts no bunching
+  \end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Window at R - 14 ... R + 14}
+  \fig{bunching_pooled_d04_gap10_w15_below15}
+  \begin{itemize}
+    \item $+3.2\% (0.2\%)$ excess sessions above
+    \item $-3.4\% (0.2\%)$ fewer sessions below
+    \item Placebo: $+0.2\%$ above and $+0.2\%$ below, so no bunching above or below
+\end{itemize}
+\end{frame}

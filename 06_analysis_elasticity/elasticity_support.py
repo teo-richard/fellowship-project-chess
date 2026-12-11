@@ -4,24 +4,29 @@ it an extrapolation? An illustration, no new regression.
 
 A game's maximum length is fixed by its time control, so "m + 1" or "a 1% longer game"
 never happens inside a game. The price m = ln(max minutes) - the pool's mean only takes a
-few discrete values (one per time control), and θ is the slope of a straight line through
+few discrete values (one per time control), and φ is the slope of a straight line through
 them. This figure shows, for bullet, blitz and rapid:
   top:    the share of the pool's games at each max length (the data the line is fitted
           on), split into games by players who use one max length in the pool and games
-          by players who use two or more (with player FE, only the second group
-          identifies θ);
-  bottom: the fitted dip below R at price m, Σ_{k<0} (φ_k + ψ_{p,k} + θ_k m), with a
+          by players who use two or more. Player FE absorb each player's level of
+          stopping, not their dip, so both groups identify φ: the switchers through
+          their own dips at different max lengths (within player), everyone through
+          the dips of different players at different max lengths (between players);
+  bottom: the fitted dip below R at price m, Σ_{k<0} (θ_k + ψ_{p,k} + φ_k m), with a
           95% CI (delta method from the saved clustered covariance), solid where the
           pool has data (from the smallest to the largest time control with >= 5% of
           the pool's games) and dashed outside it, the
-          common time controls marked on it, and the arc change in the dip between the
-          pool's two most played time controls (a comparison between games that exist).
+          common time controls marked on it, and the headline elasticity drawn on it:
+          the base dip(0) = Σ_{k<0} (θ_k + ψ_{p,k}) at m = 0 (the pool average) and the
+          slope Σφ (a slope triangle), with ε(0) = Σφ / dip(0) and its delta-method SE.
+Arc elasticities between real time controls (without the straight line) are in
+elasticity_arc.py.
 
 Equation: none new. The coefficients and covariance come from
   elasticity_time_depth.py --pool-dips (results/elasticity_time_depth_<tag>_pooldips.npz).
 The game counts come from the same sample, rebuilt with the same code (no refit).
 
-Input:  games/all_games_aug2026_dNN.parquet (via pushing_common.py, to count games);
+Input:  the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily; via pushing_common.py, to count games);
         results/elasticity_time_depth_dNN_gapGG_bwBB_pooldips.npz
 Output: figures/elasticity_support/elasticity_support_dNN_gapGG_bwBB.png; tables printed.
 
@@ -58,6 +63,13 @@ LABELS = {1.0: "½+0", 2.0: "1+0", 16 / 3: "2+1", 4.0: "2+0", 6.0: "3+0", 26 / 3
           30.0: "15+0", 60.0: "30+0", 7.0 + 1 / 3: "3+1", 44 / 3: "7+0"}
 
 
+def ratio_se(wn, wd, beta, V):
+    """(wn'beta) / (wd'beta) and its delta-method SE."""
+    a, b = wn @ beta, wd @ beta
+    g = wn / b - wd * a / b ** 2
+    return a / b, float(np.sqrt(g @ V @ g))
+
+
 def label(mm):
     for v, lab in LABELS.items():
         if abs(mm - v) < 1e-6:
@@ -86,14 +98,14 @@ def main():
     def w_dip(p):
         w = np.zeros(len(beta))
         for k in below:
-            w[names.index(f"phi[{k}]")] = 1
+            w[names.index(f"theta[{k}]")] = 1
             if p != pools[0]:
                 w[names.index(f"psi[{p},{k}]")] = 1
         return w
 
     wt = np.zeros(len(beta))
     for k in below:
-        wt[names.index(f"theta[{k}]")] = 1
+        wt[names.index(f"phi[{k}]")] = 1
 
     def dip(p, m):
         w = w_dip(p) + m * wt
@@ -102,7 +114,7 @@ def main():
     print("Counting games by time control in the elasticity_time_depth.py sample ...", flush=True)
     sup = support()
 
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7.2), facecolor=ps.SURFACE,
+    fig, axes = plt.subplots(2, 3, figsize=(13, 7.6), facecolor=ps.SURFACE,
                              gridspec_kw={"height_ratios": [1, 1.7]}, sharex="col")
     for j, p in enumerate(SHOW):
         top, bot = axes[0, j], axes[1, j]
@@ -170,23 +182,28 @@ def main():
             bot.plot(mi, y, "o", ms=7, color=ps.SERIES, markeredgecolor=ps.SURFACE, markeredgewidth=1.5, zorder=5)
             bot.annotate(label(mmi), (mi, y), xytext=(-7, 7), textcoords="offset points",
                          ha="right", va="bottom", fontsize=7.5, color=ps.TEXT, fontweight="bold")
-        # arc change between the two most played time controls
-        a, b = sorted(sorted(main, key=lambda t: -t[2])[:2], key=lambda t: t[0])
-        ya, yb = dip(p, a[0])[0], dip(p, b[0])[0]
-        arc = (yb - ya) / ya
-        arc_el = arc / (np.log(b[1]) - np.log(a[1]))
-        bot.annotate("", xy=(b[0], yb), xytext=(a[0], ya),
-                     arrowprops=dict(arrowstyle="->", color=ps.SERIES_2, linewidth=1.5,
-                                     connectionstyle="arc3,rad=0.35"))
-        e0 = (wt @ beta) / (w_dip(p) @ beta)
-        bot.text(0.02, 0.97, f"Local, at m = 0 (pool average): ε = {e0:+.2f}\n"
-                 f"Arc, {label(a[1])} → {label(b[1])} (orange): max length {b[1] / a[1] - 1:+.0%},\n"
-                 f"   dip {arc:+.0%}, arc elasticity {arc_el:+.2f}",
-                 transform=bot.transAxes, ha="left", va="top", fontsize=8, color=ps.TEXT, linespacing=1.4,
+        # the headline elasticity: base = the dip at m = 0, slope = Σφ, ε(0) = slope / base
+        base, base_se = dip(p, 0.0)
+        slope, slope_se = float(wt @ beta), float(np.sqrt(wt @ V @ wt))
+        e0, e0_se = ratio_se(wt, w_dip(p), beta, V)
+        run = 0.25  # slope triangle: a step of 0.25 in m from the base
+        bot.plot([0, run], [base, base], color=ps.SERIES_2, linewidth=1.3, zorder=6)
+        bot.plot([run, run], [base, base + run * slope], color=ps.SERIES_2, linewidth=1.3, zorder=6)
+        bot.text(run / 2, base - 0.008, f"Δm = {run}", ha="center", va="top", fontsize=7, color=ps.SERIES_2)
+        bot.text(run + 0.02, base + run * slope / 2, f"Δdip = {run} × Σφ\n= {run * slope:+.3f}",
+                 ha="left", va="center", fontsize=7, color=ps.SERIES_2)
+        bot.plot(0, base, "o", ms=8, color=ps.SERIES_2, markeredgecolor=ps.SURFACE, markeredgewidth=1.5, zorder=7)
+        bot.annotate(f"base: dip(0) = {base:+.3f}", (0, base), xytext=(4, -22), textcoords="offset points",
+                     ha="left", va="top", fontsize=7.5, color=ps.SERIES_2, fontweight="bold")
+        bot.text(0.02, 0.97,
+                 f"At m = 0 ({np.exp(mean_lm[p]):.1f} min, the pool average):\n"
+                 f"  ε(0) = Σφ / dip(0) = {slope:+.3f} / {base:+.3f} = {e0:+.2f} ({e0_se:.2f})\n"
+                 f"  1% longer: Δm = 0.01, dip moves {0.01 * slope:+.4f} = {e0:+.2f}% of base",
+                 transform=bot.transAxes, ha="left", va="top", fontsize=7.5, color=ps.TEXT, linespacing=1.45,
                  bbox=dict(facecolor=ps.SURFACE, edgecolor="none", pad=2))
         bot.set_xlabel("m = ln(max minutes) − pool mean", color=ps.TEXT_MUTED, fontsize=9)
-        print(f"  elasticity at m = 0: {e0:+.3f}; arc {label(a[1])} -> {label(b[1])}: dip "
-              f"{ya:+.4f} -> {yb:+.4f} ({arc:+.1%}), arc elasticity {arc_el:+.3f}")
+        print(f"  at m = 0: base dip(0) {base:+.4f} ({base_se:.4f}), slope Σφ {slope:+.4f} ({slope_se:.4f}), "
+              f"elasticity {e0:+.3f} ({e0_se:.3f})")
 
     axes[0, 0].set_ylabel("% of the pool's games", color=ps.TEXT_MUTED, fontsize=9)
     axes[1, 0].set_ylabel("Dip below R, Σ over d < 0\n(change in P(stop) vs counterfactual)",
@@ -197,14 +214,15 @@ def main():
     fig.suptitle("The price only takes a few values: what “a 1% longer game” is read from",
                  x=0.01, ha="left", fontsize=12, fontweight="bold", color=ps.TEXT)
     fig.text(0.01, 0.935,
-             "A game's max length is fixed by its time control, so m moves only when a player picks another one. "
+             "A game's max length is fixed by its time control, so m only takes one value per time control. "
              "Top: where the data are. Bottom: the fitted straight line in m\n"
-             "(elasticity_time_depth.py --pool-dips), 95% CI shaded. The elasticity at m = 0 is a local slope inside the data; "
-             "values in the grey bands rest on the straight line alone, not on games there.\n"
-             f"{pc.DATES}; stop = break > {ARGS.gap} min. Player FE, so only the blue games "
-             "(players who switch time control within the pool) identify θ.",
+             "(elasticity_time_depth.py --pool-dips), 95% CI shaded. Orange: the headline elasticity, the line's slope divided by its height "
+             "at m = 0 (the base). Grey bands: the line alone, no games.\n"
+             "Arc elasticities between real time controls, without the straight line: elasticity_arc.py. "
+             f"{pc.DATES}; stop = break > {ARGS.gap} min.\n"
+             "Player FE absorb a player's stop rate, not their dip: φ uses blue games (switchers, within player) and grey ones (between players).",
              fontsize=8.5, color=ps.TEXT_MUTED, va="top", linespacing=1.5)
-    fig.tight_layout(rect=(0, 0, 1, 0.86))
+    fig.tight_layout(rect=(0, 0, 1, 0.84))
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     out = FIG_DIR / f"elasticity_support_{TAG}.png"
     fig.savefig(out, dpi=200, facecolor=ps.SURFACE)

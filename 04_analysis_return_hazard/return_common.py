@@ -23,7 +23,7 @@ start of the data, and a session's last game if it ends within QUIT_GAP_MIN of t
 of the data. The next game (the event) can be any game, including the dropped kinds:
 coming back to play at all. R = 1500 is left out (new accounts start there).
 
-Input: games/all_games_aug2026_dNN.parquet
+Input: the session file (00_sessions/sessions.py: d04, or June-August with PANEL_SAMPLE=daily)
 """
 
 import argparse
@@ -45,6 +45,8 @@ _spec = importlib.util.spec_from_file_location(
     "build_panel", ROOT / "01_download_and_build" / "02_build_panel.py")
 build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "00_sessions"))
+import sessions  # noqa: E402  (the session file: every player-game with its session)
 
 _args = argparse.ArgumentParser()
 _args.add_argument("--gap", type=int, default=10,
@@ -55,11 +57,10 @@ _args.add_argument("--event", choices=["any", "pool"], default="any",
 ARGS = _args.parse_args()
 
 QUIT_GAP_MIN = ARGS.gap
-build_panel.SESSION_GAP_MIN = QUIT_GAP_MIN  # add_sessions reads this global
 BW = ARGS.bw
 EVENT = ARGS.event
 DAYS = build_panel.DAYS
-DATES = "1 Aug 2026" if DAYS == 1 else f"1–{DAYS} Aug 2026"
+DATES = sessions.DATES
 TAG = f"d{DAYS:02d}_gap{QUIT_GAP_MIN}_bw{BW}" + ("_pool" if EVENT == "pool" else "")
 # each model saves to its own folder, named after the script being run: figures/<script>/
 FIG_DIR = Path(__file__).resolve().parent / "figures" / Path(sys.argv[0]).stem
@@ -82,19 +83,6 @@ def fmt_min(m):
     return f"{m / 60:g} h" if m >= 360 else f"{m:g} min"
 
 
-def rating_pool(tc):
-    """Lichess rating pool from a 'base+inc' time-control string (same as stop_hazard.py)."""
-    base = tc.str.split("+").list.get(0, null_on_oob=True).cast(pl.Int64, strict=False)
-    inc = tc.str.split("+").list.get(1, null_on_oob=True).cast(pl.Int64, strict=False)
-    est = base + 40 * inc
-    return (pl.when(tc == "-").then(pl.lit("correspondence"))
-            .when(est < 30).then(pl.lit("ultrabullet"))
-            .when(est < 180).then(pl.lit("bullet"))
-            .when(est < 480).then(pl.lit("blitz"))
-            .when(est < 1500).then(pl.lit("rapid"))
-            .when(est.is_not_null()).then(pl.lit("classical")))
-
-
 def player_games():
     """Every player-game with sessions, pool, post-game rating, stop, and time to the next game.
 
@@ -102,34 +90,24 @@ def player_games():
     the same pool with --event pool); null if there is none in the data. C = minutes
     from the game's end to the end of the data (the longest G we could see).
     """
-    pg = build_panel.add_sessions(build_panel.player_games(build_panel.ALL_GAMES))
-    diffs = pl.read_parquet(build_panel.ALL_GAMES,
-                            columns=["game_id", "white_rating_diff", "black_rating_diff"])
-    pg = pg.select("game_id", "player", "color", "start_utc", "end_utc", "time_control",
-                   "session_id", "game_in_session", "session_n_games", "score", "own_elo",
-                   "is_tournament", "is_bot", "opp_is_bot")
-    pg = pg.join(diffs, on="game_id", how="left").with_columns(
-        rating_diff=pl.when(pl.col("color") == "white")
-        .then(pl.col("white_rating_diff")).otherwise(pl.col("black_rating_diff")),
-        pool=rating_pool(pl.col("time_control")),
-    ).drop("white_rating_diff", "black_rating_diff", "color", "time_control")
-    # add_sessions sorted rows by player and start time; window shifts follow that order
-    nxt = (pl.col("start_utc").shift(-1).over(["player", "pool"]) if EVENT == "pool"
-           else pl.col("start_utc").shift(-1).over("player"))
+    pg = sessions.load(QUIT_GAP_MIN, [
+        "player_id", "session_id", "game_in_session", "session_n_games", "start_utc", "end_utc",
+        "session_start", "pool", "score", "own_elo", "rating_diff", "is_tournament", "is_bot",
+        "opp_is_bot"])
+    # the session file is sorted by player and start time; window shifts follow that order
+    nxt = (pl.col("start_utc").shift(-1).over(["player_id", "pool"]) if EVENT == "pool"
+           else pl.col("start_utc").shift(-1).over("player_id"))
     pg = pg.with_columns(
         stop=(pl.col("game_in_session") == pl.col("session_n_games")).cast(pl.Int8),
-        session_start=pl.col("start_utc").min().over("session_id"),
         net_change=pl.col("rating_diff").fill_null(0).sum().over(["session_id", "pool"]),
         G=(nxt - pl.col("end_utc")).dt.total_seconds() / 60,
         C=(pl.lit(build_panel.DATA_END) - pl.col("end_utc")).dt.total_seconds() / 60,
         hour=((pl.col("end_utc") - pl.lit(build_panel.DATA_START)).dt.total_seconds() // 3600)
         .cast(pl.Int32),
-        player_id=pl.col("player").rank("dense").cast(pl.Int64) - 1,
         post_elo=pl.col("own_elo") + pl.col("rating_diff"),
-    ).with_columns(
         session_min=(pl.col("end_utc") - pl.col("session_start")).dt.total_seconds() / 60,
     )
-    return pg.drop("player", "game_id", "start_utc")
+    return pg.drop("start_utc")
 
 
 def drop_steps(df):
@@ -164,7 +142,7 @@ def add_window(df):
 
 def load():
     """Every kept player-game whose post-game rating is in a window around some R."""
-    print(f"Building sessions from {build_panel.ALL_GAMES.name} (break > {QUIT_GAP_MIN} min "
+    print(f"Building sessions from {sessions.SOURCE} (break > {QUIT_GAP_MIN} min "
           f"ends a session; event = next game in {EVENT} pool) ...", flush=True)
     full = add_window(drop_steps(player_games()))
     print(f"In a window (R = {ROUNDS[0]}–{ROUNDS[-1]}, no 1500): {full.height:,} player-games")

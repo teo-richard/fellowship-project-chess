@@ -1,0 +1,31 @@
+\section{Data}
+
+\begin{frame}{Data: Lichess games}
+  \begin{itemize}
+    \item Every rated Lichess game in 4 days, all time controls (don't yet have access to UC Davis server to analyze more games)
+    \item \textbf{Session:} one player's games with no break longer than 10 minutes; \textbf{stopping} = the session's last game (30 and 60 minutes as checks)
+    \item \textbf{Post-game rating} $\Rpost$ = rating before the game + its rating change (this is the rating the player sees)
+    \item Each rating belongs to its pool (ultrabullet, bullet, blitz, rapid, classical)
+    \item $R$ = nearest multiple of 100 (600 \dots 2500); $\dR = \Rpost - R \in [-50, 49]$ i.e. current rating minus R
+    \item \alert{Omitting 1500:} new accounts start at 1500, so the 1450--1549 window is left out
+  \end{itemize}
+
+  \medskip
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Player--games & 23,951,640 \\
+    Players       & 1,024,941 \\
+    Sessions      & 7,494,285 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Where sessions end}
+  \fig{final_game_rating_post_bin10_all_pools_d04}
+  \fignote{Post-game rating in a session's last game, every rated time control (the bunching sample, 7.04M sessions), each in its own pool. Orange: the 10 points from each multiple of 100.}
+\end{frame}
+
+\begin{frame}{Where sessions end: the last two digits}
+  \fig{last_two_digits_final_all_pools_d04}
+  \fignote{Same sessions, rating mod 100, without ratings below 500 and 1450--1549. 10\% more sessions end on x00--x09 than on x90--x99.}
+\end{frame}
