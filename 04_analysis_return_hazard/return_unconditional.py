@@ -49,7 +49,7 @@ def unconditional(gb):
 
 
 def main():
-    gb = rc.load().filter(rc.IN_BW)
+    gb = rc.load(rc.IN_BW)
     print(f"Player-games in the bandwidth d = −{rc.BW} … {rc.BW - 1}: {gb.height:,}")
     res = unconditional(gb)
     rc.print_table("Unconditional model: every game in the bandwidth, 1[time to next game > t]",

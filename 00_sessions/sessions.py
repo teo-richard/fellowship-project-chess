@@ -141,6 +141,14 @@ def scan(gap, columns=COLUMNS):
     return pl.scan_parquet(sorted(folder(gap).glob("part_*.parquet"))).select(columns)
 
 
+def parts(gap):
+    """The session file's part files, in order (built first if needed). Each part holds
+    every game of one chunk of players, sorted by player and start time, so anything
+    computed within a player or a session can be done one part at a time."""
+    scan(gap)
+    return sorted(folder(gap).glob("part_*.parquet"))
+
+
 def load(gap, columns=COLUMNS):
     """These columns of the session file for this break, every row, in memory."""
     return scan(gap, columns).collect()

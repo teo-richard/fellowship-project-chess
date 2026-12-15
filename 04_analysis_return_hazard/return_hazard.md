@@ -17,7 +17,7 @@ Other docs: `return_hazard_analysis.md` (shared method: survival setup, the RD, 
 
 - **Input (all three):** `games/all_games_aug2026_d04.parquet` (every game, all time controls). Sessions come from `02_build_panel.py`'s `player_games` and `add_sessions`; `DAYS`, `DATA_START`, `DATA_END` and paths are read from that file.
 - **Options (all three, in `return_common.py`):** `--gap` (quitting cutoff in minutes, default 10; the first bin and first t start there), `--bw` (bandwidth, default 15; 25 is the check), `--event` (`any`, default: next game in any pool; `pool`: next game in the same pool).
-- **Time and memory:** each script takes about 3–4 minutes (most of it building the sessions) and peaks at about 6.5 GB. Run them one at a time on a 16 GB machine.
+- **Time and memory (d04, 14 Dec 2026, after the memory fix in `return_hazard_analysis.md`):** `return_horizon.py` 33 s and 4.1 GB, `return_hazard_by_bin.py` 45 s and 4.7 GB, `return_unconditional.py` 162 s and 4.0 GB (before: 3–4 minutes and about 6.5 GB each). Not yet run on a month or on June–August.
 
 ## Sample (d04, quitting = break > 10 min; same in all three)
 

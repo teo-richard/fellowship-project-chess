@@ -66,6 +66,12 @@ The unconditional model avoids this by using **every game** in the bandwidth, st
 
 - **Linear probability models with player fixed effects**, for the same reasons as in the stop hazard (no incidental-parameters problem with many players; τ reads as a change in probability). The cloglog and Cox checks in the plan are not done yet.
 - **Frisch–Waugh.** The player FE is absorbed by demeaning within player. The controls are then partialled out of the outcome and the three RD terms, and a clustered OLS is run on the residualised RD terms. This gives the same τ and, up to a tiny degrees-of-freedom term, the same SE as the full regression, while using far less memory.
+- **No full matrix of dummies (14 Dec 2026).** Until this date `fit_rd` built every control as a column. The hour × date dummies alone are up to 24 × days columns (2,208 for June–August), so the spell models would have needed hundreds of GB there. Now:
+  - **The sample is read one part of the session file at a time** (`load(where)`; a part is a chunk of players with all their games). The time to the next game and the session's rating change are computed inside a part, the drops are counted over all parts, and only the rows a model uses (`where`: the bandwidth, or the session ends) and 12 columns are kept.
+  - **X'X is added up a block of 500,000 rows at a time**, after demeaning by player.
+  - **The hour × date dummies never become columns.** Their cross-products with the other regressors are sums within each hour. Their cross-products with each other are the hour counts minus the players' hour-by-hour counts (a sparse matrix, `scipy.sparse`).
+  - **Same fit.** On d04 (every 12th player), the new and old `fit_rd` agree to 16 decimals in τ and its SE, for a spell model (133,423 spells) and the unconditional model (458,990 games). All three scripts reproduce their d04 tables exactly.
+  - An iterative version (alternating projections over every set of dummies) was tried first and dropped: it needed about 3,100 sweeps and 5 minutes per fit on d04; the exact version takes 8 seconds.
 - **Players with one observation** in a regression add nothing once the FE is absorbed and are dropped from that regression.
 - **SEs clustered by player.**
 

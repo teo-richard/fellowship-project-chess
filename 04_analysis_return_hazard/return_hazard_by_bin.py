@@ -66,7 +66,7 @@ def hazard(sb):
 
 
 def main():
-    sb = rc.spells(rc.load()).filter(rc.IN_BW)
+    sb = rc.spells(rc.load((pl.col("stop") == 1) & rc.IN_BW))
     res = hazard(sb)
     rc.print_table("Hazard model: P(come back in the bin | away at its start), "
                    "conditional on stopping", res)

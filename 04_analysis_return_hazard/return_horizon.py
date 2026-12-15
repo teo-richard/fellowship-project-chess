@@ -102,7 +102,7 @@ def plot_within_by_d(sp, res):
 
 
 def main():
-    sp = rc.spells(rc.load())
+    sp = rc.spells(rc.load(pl.col("stop") == 1))
     for h in HORIZONS:
         s = sp.filter(pl.col("C") >= h)
         print(f"  followed >= {rc.fmt_min(h)}: {s.height:,}; back within {rc.fmt_min(h)}: "
