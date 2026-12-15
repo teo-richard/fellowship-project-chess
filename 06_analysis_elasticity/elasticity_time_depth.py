@@ -207,7 +207,7 @@ class Design:
 
 def build_sample():
     print(f"Building sessions (break > {ARGS.gap} min ends a session) ...", flush=True)
-    s = pc.add_window(pc.drop_steps(pc.player_games(ARGS.gap), ARGS.gap))
+    s = pc.window_sample(ARGS.gap)
     s = s.filter(pl.col("pool").is_in(POOLS) & pl.col("max_min").is_not_null() & (pl.col("max_min") > 0))
     print(f"In a window (R = {pc.ROUNDS[0]}–{pc.ROUNDS[-1]}, no 1500), no ultrabullet: {s.height:,}")
     s = s.with_columns(lm=pl.col("max_min").log())

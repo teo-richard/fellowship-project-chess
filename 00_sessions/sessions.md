@@ -47,8 +47,19 @@ Each analysis used to rebuild every player's whole history itself, with the thes
 
 **Check of the chunks.** d04 built in 3 chunks has the same 23,951,640 rows as the one-piece file, and the same players and sessions (1,024,941 and 7,494,285); only the ID labels differ.
 
-## June–August (not run yet)
+## Results (June 2026, server, 11 Dec 2026)
 
-- **Size:** about 23 times d04, so about 550 million player-games and about 9 GB per break.
-- **Memory to build:** one chunk of 16 holds about 34 million player-games, a little more than all of d04, so about 8–9 GB.
-- **Memory to analyse:** an analysis that loads every row of a dozen columns holds about 45 GB before its sample drops. The regressions are then about 23 times larger than on d04. Time them on one month first (`PANEL_START=2026-06-01`, `PANEL_END=2026-06-30`; files and figures are then tagged `d30`).
+One month as a timing test (`PANEL_START=2026-06-01`, `PANEL_END=2026-06-30`, `MAX_CORES=2`, 16 chunks):
+
+| Break | Player-games | Players | Sessions | Time | Peak memory | Size |
+|---|---|---|---|---|---|---|
+| 10 min | 172,966,656 | 1,927,082 | 56,535,525 | 744 s (about 47 s per chunk) | 9.7 GB | about 2.5 GB |
+
+June is 7.2 times d04 in player-games. One chunk of 16 holds about 10.8 million player-games, so building takes about 0.9 GB per million player-games in a chunk.
+
+## June–August (not run yet; estimates scaled from the June test)
+
+- **Size:** 535,368,148 player-games, 3.1 times June, so about 8 GB per break.
+- **Memory to build:** each of the 16 chunks is 3.1 times June's, so about 25–30 GB (not the 8–9 GB guessed before the June test). About 40 minutes at 2 cores.
+- **Memory to analyse:** an analysis that loads the whole stop-hazard sample peaked at 37.8 GB on June (`elasticity_time_depth.py --pool-dips`), nearly all of it the loaded table and its sample drops, so about 115–130 GB for June–August. That is below the server's 256 GB guide but not well below it; filtering while the file is read (before `collect`) would cut it and isn't done yet.
+- **Regressions on the whole design matrix don't scale.** `stop_hazard.py` with statsmodels took 135.4 GB on June (see `../03_analysis_stop/stop_hazard.md`); it now adds up X'X in blocks. `04_analysis_return_hazard/return_common.py` still fits with statsmodels on the full matrix and hasn't been timed on a month.

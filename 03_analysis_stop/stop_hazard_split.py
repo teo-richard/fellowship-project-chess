@@ -97,8 +97,9 @@ CHUNK = 1_000_000
 # --- Sample: same as stop_hazard.py ------------------------------------------------
 
 def player_games():
-    """Every player-game (all time controls) with sessions, pool, post-game rating and stop."""
-    pg = sessions.load(QUIT_GAP_MIN, [
+    """Every player-game (all time controls) with sessions, pool, post-game rating and stop.
+    A LazyFrame: nothing is read until the sample drops and the window are applied."""
+    pg = sessions.scan(QUIT_GAP_MIN, [
         "player_id", "session_id", "game_in_session", "session_n_games", "score", "pool",
         "own_elo", "rating_diff", "end_utc", "session_start", "is_tournament", "is_bot",
         "opp_is_bot"])
@@ -123,13 +124,7 @@ def drop_steps(df):
         (f"last game ends within {QUIT_GAP_MIN} min of the end of the data (right-censored)",
          (pl.col("stop") == 1) & (pl.col("end_utc") > build_panel.DATA_END - gap)),
     ]
-    print(f"\nplayer-games: {df.height:,}")
-    for why, cond in steps:
-        n = df.height
-        df = df.filter(~cond.fill_null(False))
-        print(f"  dropped {n - df.height:>11,}  {why}")
-    print(f"  kept    {df.height:>11,}")
-    return df
+    return sessions.drop_lazy(df, steps)[0]
 
 
 def add_window(df):
@@ -326,10 +321,11 @@ def check(s):
 def main():
     print(f"Building sessions from {sessions.SOURCE} "
           f"(break > {QUIT_GAP_MIN} min ends a session) ...", flush=True)
-    pg = player_games()
-    print(f"{pg.height:,} player-games, {pg['session_id'].n_unique():,} sessions")
-    s = add_window(drop_steps(pg))
-    del pg
+    tot = sessions.totals(QUIT_GAP_MIN)
+    print(f"{tot['player_games']:,} player-games, {tot['sessions']:,} sessions")
+    s = add_window(drop_steps(player_games())).select(
+        "player_id", "session_id", "game_in_session", "stop", "score", "pool", "R", "d").collect(
+        engine="streaming")  # only the kept rows and columns are read into memory
     n_before = s.height
     s = s.filter(pl.len().over("player_id") > 1).with_columns(
         player_id=pl.col("player_id").rank("dense").cast(pl.Int64) - 1)

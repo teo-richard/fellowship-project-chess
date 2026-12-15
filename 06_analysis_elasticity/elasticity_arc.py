@@ -284,7 +284,7 @@ def run_depth():
         beta, V, names = z["beta"], z["V"], [str(n) for n in z["names"]]
         print(f"  (--reuse: estimates read from {out.name})")
     else:
-        s = pc.add_window(pc.drop_steps(pc.player_games(ARGS.gap), ARGS.gap))
+        s = pc.window_sample(ARGS.gap)
         s = s.filter(pl.col("pool").is_in(POOLS) & pl.col("max_min").is_not_null() & (pl.col("max_min") > 0))
         s = subsample(s)
         s, n1 = pc.drop_singletons(add_group(s))

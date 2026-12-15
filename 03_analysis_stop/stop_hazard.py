@@ -17,7 +17,9 @@ rating at R). d = post-game rating - nearest R, kept for -BW <= d <= BW-1:
   result    win / draw / loss; pool = rating pool; R = round-number dummies
 tau = jump in the probability of stopping at the round number. Three columns:
 (1) game-in-session dummies only, (2) + result, pool and R, (3) + player FE (main).
-SEs clustered by player.
+SEs clustered by player. The fits add up X'X a block of rows at a time
+(pushing_common.fit_chunked; the same estimates and SEs as statsmodels), because
+statsmodels on the whole 47-column matrix took 135 GB of memory on one month of games.
 
 Sample: every rated player-game in every time control (sessions from
 02_build_panel.py's player_games + add_sessions, as in bunching.py). Dropped: games
@@ -46,7 +48,6 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-import statsmodels.api as sm
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "02_eda"))
@@ -59,6 +60,8 @@ build_panel = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_panel)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "00_sessions"))
 import sessions  # noqa: E402  (the session file: every player-game with its session)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "05_analysis_pushing"))
+from pushing_common import fit_chunked  # noqa: E402  (OLS built a block of rows at a time)
 
 _args = argparse.ArgumentParser()
 _args.add_argument("--gap", type=int, default=10,
@@ -81,8 +84,9 @@ G_CAP = 20  # game-in-session dummies 1 ... 19, 20+
 
 
 def player_games():
-    """Every player-game (all time controls) with sessions, pool, post-game rating and stop."""
-    pg = sessions.load(QUIT_GAP_MIN, [
+    """Every player-game (all time controls) with sessions, pool, post-game rating and stop.
+    A LazyFrame: nothing is read until the sample drops and the window are applied."""
+    pg = sessions.scan(QUIT_GAP_MIN, [
         "player_id", "session_id", "game_in_session", "session_n_games", "score", "pool",
         "own_elo", "rating_diff", "end_utc", "session_start", "is_tournament", "is_bot",
         "opp_is_bot"])
@@ -107,13 +111,7 @@ def drop_steps(df):
         (f"last game ends within {QUIT_GAP_MIN} min of the end of the data (right-censored)",
          (pl.col("stop") == 1) & (pl.col("end_utc") > build_panel.DATA_END - gap)),
     ]
-    print(f"\nplayer-games: {df.height:,}")
-    for why, cond in steps:
-        n = df.height
-        df = df.filter(~cond.fill_null(False))
-        print(f"  dropped {n - df.height:>11,}  {why}")
-    print(f"  kept    {df.height:>11,}")
-    return df
+    return sessions.drop_lazy(df, steps)[0]
 
 
 def add_window(df):
@@ -128,36 +126,43 @@ def dummies(s, levels):
     return np.column_stack([(s == v).astype(np.float64) for v in levels[1:]])
 
 
-def design(df):
-    """Regressor blocks: RD terms, game-in-session dummies, controls (result, pool, R)."""
-    d = df["d"].to_numpy().astype(np.float64)
-    above = (d >= 0).astype(np.float64)
-    rd = np.column_stack([above, d / BW, above * d / BW])
-    g = np.minimum(df["game_in_session"].to_numpy(), G_CAP)
-    games = dummies(g, list(range(1, G_CAP + 1)))
-    score = df["score"].to_numpy()
-    result = np.column_stack([(score == 0.5), (score == 0.0)]).astype(np.float64)  # ref: win
-    pools = [p for p in POOLS if (df["pool"] == p).any()]
-    ctrl = np.hstack([result, dummies(df["pool"].to_numpy(), pools),
-                      dummies(df["R"].to_numpy(), ROUNDS)])
+class Design:
+    """The regressors, built for a slice of rows at a time and never held whole: RD terms,
+    game-in-session dummies and, with ctrl, the controls (result, pool, R). No constant."""
+
     names_rd = ["1[d>=0] (tau)", "d/bw", "1[d>=0] x d/bw"]
-    return rd, games, ctrl, names_rd
+    n_games = G_CAP - 1
+
+    def __init__(self, df):
+        self.pools = [p for p in POOLS if (df["pool"] == p).any()]
+        self.d = df["d"].to_numpy().astype(np.float64)
+        self.g = np.minimum(df["game_in_session"].to_numpy(), G_CAP).astype(np.int8)
+        self.score = df["score"].to_numpy()
+        self.pool = df["pool"].replace_strict(
+            {p: i for i, p in enumerate(self.pools)}, return_dtype=pl.Int8).to_numpy()
+        self.R = df["R"].to_numpy()
+        self.n = df.height
+
+    def k(self, ctrl):
+        return 3 + self.n_games + (2 + len(self.pools) - 1 + len(ROUNDS) - 1 if ctrl else 0)
+
+    def block(self, sl, ctrl=True):
+        d = self.d[sl]
+        above = (d >= 0).astype(np.float64)
+        parts = [above, d / BW, above * d / BW, dummies(self.g[sl], list(range(1, G_CAP + 1)))]
+        if ctrl:
+            score = self.score[sl]
+            parts += [score == 0.5, score == 0.0,  # ref: win
+                      dummies(self.pool[sl], list(range(len(self.pools)))),
+                      dummies(self.R[sl], ROUNDS)]
+        return np.column_stack(parts).astype(np.float64)
 
 
 def demean(x, pid):
-    """Subtract each player's mean from every column (absorbs the player FE)."""
+    """Subtract each player's mean (absorbs the player FE); used for the figure."""
     n_p = pid.max() + 1
     cnt = np.maximum(np.bincount(pid, minlength=n_p), 1)  # ids with no rows are never indexed
-    if x.ndim == 1:
-        return x - (np.bincount(pid, weights=x, minlength=n_p) / cnt)[pid]
-    out = np.empty_like(x)
-    for k in range(x.shape[1]):
-        out[:, k] = x[:, k] - (np.bincount(pid, weights=x[:, k], minlength=n_p) / cnt)[pid]
-    return out
-
-
-def fit(y, X, pid):
-    return sm.OLS(y, X).fit(cov_type="cluster", cov_kwds={"groups": pid})
+    return x - (np.bincount(pid, weights=x, minlength=n_p) / cnt)[pid]
 
 
 def plot_by_d(full, rd_sample_coefs):
@@ -208,14 +213,16 @@ def plot_by_d(full, rd_sample_coefs):
 def main():
     print(f"Building sessions from {sessions.SOURCE} "
           f"(break > {QUIT_GAP_MIN} min ends a session) ...", flush=True)
-    pg = player_games()
-    print(f"{pg.height:,} player-games, {pg['session_id'].n_unique():,} sessions")
-    full = add_window(drop_steps(pg))
-    del pg
+    tot = sessions.totals(QUIT_GAP_MIN)
+    print(f"{tot['player_games']:,} player-games, {tot['sessions']:,} sessions")
+    full = add_window(drop_steps(player_games())).select(
+        "player_id", "session_id", "game_in_session", "stop", "score", "pool", "R", "d").collect(
+        engine="streaming")  # only the kept rows and columns are read into memory
     print(f"In a window (R = {ROUNDS[0]}–{ROUNDS[-1]}, no 1500): {full.height:,} player-games, "
           f"stop rate {full['stop'].mean():.4f}")
 
     s = full.filter((pl.col("d") >= -BW) & (pl.col("d") <= BW - 1))
+    full = full.select("player_id", "d", "stop")  # all the figure needs
     n_before = s.height
     s = s.filter(pl.len().over("player_id") > 1)
     s = s.with_columns(player_id=pl.col("player_id").rank("dense").cast(pl.Int64) - 1)
@@ -230,33 +237,23 @@ def main():
     print(f"Stop rate: below R (d < 0) {base:.4f}, at or above R {y[d >= 0].mean():.4f}; "
           f"at d = −1: {y[d == -1].mean():.4f}, at d = 0: {y[d == 0].mean():.4f}")
 
-    rd, games, ctrl, names_rd = design(s)
-    del s
-    cols = {
-        "(1) game dummies": np.hstack([np.ones((len(y), 1)), rd, games]),
-        "(2) + result, pool, R": np.hstack([np.ones((len(y), 1)), rd, games, ctrl]),
-    }
+    des = Design(s)
+    names_rd, n = des.names_rd, des.n
+    del s, d
+    k_res = 3 + des.n_games  # position of draw, loss (vs win) among the regressors
     res = {}
-    for name, X in cols.items():
+    for name, ctrl, fe in [("(1) game dummies", False, False),
+                           ("(2) + result, pool, R", True, False),
+                           ("(3) + player FE (main)", True, True)]:
         print(f"Fitting {name} ...", flush=True)
-        r = fit(y, X, pid)
-        res[name] = (r.params[1:4], r.bse[1:4], r.nobs)
-        if name.startswith("(2)"):
-            k = 1 + 3 + games.shape[1]
-            print(f"  draw {r.params[k]:+.4f} ({r.bse[k]:.4f}), "
-                  f"loss {r.params[k + 1]:+.4f} ({r.bse[k + 1]:.4f}) vs win")
-        del X
-    print("Fitting (3) + player FE (main) ...", flush=True)
-    X = demean(np.hstack([rd, games, ctrl]), pid)
-    r = fit(demean(y, pid), X, pid)
-    res["(3) + player FE (main)"] = (r.params[:3], r.bse[:3], r.nobs)
-    k = 3 + games.shape[1]
-    print(f"  draw {r.params[k]:+.4f} ({r.bse[k]:.4f}), "
-          f"loss {r.params[k + 1]:+.4f} ({r.bse[k + 1]:.4f}) vs win")
-    g_coef = r.params[3:3 + games.shape[1]]
+        beta, V = fit_chunked(lambda sl: des.block(sl, ctrl), des.k(ctrl), n, y, pid, fe=fe)
+        se = np.sqrt(np.diag(V))
+        res[name] = (beta[:3], se[:3], n)
+        if ctrl:
+            print(f"  draw {beta[k_res]:+.4f} ({se[k_res]:.4f}), "
+                  f"loss {beta[k_res + 1]:+.4f} ({se[k_res + 1]:.4f}) vs win")
     print("  game-in-session dummies (vs game 1): "
-          + ", ".join(f"{j}: {c:+.3f}" for j, c in zip(range(2, G_CAP + 1), g_coef)))
-    del X
+          + ", ".join(f"{j}: {c:+.3f}" for j, c in zip(range(2, G_CAP + 1), beta[3:k_res])))
 
     print(f"\nRD at R (bandwidth {BW}, local linear, uniform kernel); SEs clustered by player")
     print(f"  {'':<26}" + "".join(f"{n:>26}" for n in res))

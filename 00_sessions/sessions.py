@@ -132,11 +132,44 @@ def build(gap):
     print(f"  {rows:,} player-games, {next_player:,} players, {next_session:,} sessions")
 
 
-def load(gap, columns=COLUMNS):
-    """These columns of the session file for this break; builds the file first if needed."""
+def scan(gap, columns=COLUMNS):
+    """These columns of the session file for this break, not read yet (a LazyFrame);
+    builds the file first if needed. Filter and select before collecting, so that only
+    the rows and columns an analysis keeps are ever in memory."""
     if not (folder(gap) / "done.json").exists():
         build(gap)
-    return pl.scan_parquet(sorted(folder(gap).glob("part_*.parquet"))).select(columns).collect()
+    return pl.scan_parquet(sorted(folder(gap).glob("part_*.parquet"))).select(columns)
+
+
+def load(gap, columns=COLUMNS):
+    """These columns of the session file for this break, every row, in memory."""
+    return scan(gap, columns).collect()
+
+
+def totals(gap):
+    """The file's counts: {"player_games", "players", "sessions", "chunks"}."""
+    scan(gap)
+    return json.loads((folder(gap) / "done.json").read_text())
+
+
+def drop_lazy(lf, steps, label="player-games", width=11):
+    """Apply sample drops in order to a LazyFrame without reading it into memory.
+
+    steps = [(why, condition to drop), ...]. Prints how many rows each step removes
+    (rows already dropped by an earlier step aren't counted again), from one pass over
+    the file. Returns the filtered LazyFrame and the number of rows kept."""
+    alive, aggs = pl.lit(True), [pl.len().alias("n")]
+    for i, (_, cond) in enumerate(steps):
+        c = cond.fill_null(False)
+        aggs.append((alive & c).sum().alias(f"s{i}"))
+        alive = alive & ~c
+    counts = lf.select(aggs).collect(engine="streaming").row(0)
+    print(f"\n{label}: {counts[0]:,}")
+    for (why, _), n in zip(steps, counts[1:]):
+        print(f"  dropped {n:>{width},}  {why}")
+    kept = counts[0] - sum(counts[1:])
+    print(f"  kept    {kept:>{width},}")
+    return lf.filter(alive), kept
 
 
 if __name__ == "__main__":

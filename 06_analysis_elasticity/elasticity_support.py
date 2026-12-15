@@ -80,7 +80,7 @@ def label(mm):
 def support():
     """Games per (pool, max minutes) in the elasticity_time_depth.py sample, split by
     whether the player uses one or several max lengths in that pool."""
-    s = pc.add_window(pc.drop_steps(pc.player_games(ARGS.gap), ARGS.gap))
+    s = pc.window_sample(ARGS.gap)
     s = s.filter(pl.col("pool").is_in(SHOW + ["classical"]) & pl.col("max_min").is_not_null()
                  & (pl.col("max_min") > 0))
     s, _ = pc.drop_singletons(s)

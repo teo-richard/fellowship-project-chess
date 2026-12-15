@@ -51,8 +51,9 @@ def max_minutes(tc):
 
 
 def player_games(gap_min):
-    """Every player-game (all time controls): sessions, pool, pre/post rating, stop."""
-    pg = sessions.load(gap_min, [
+    """Every player-game (all time controls): sessions, pool, pre/post rating, stop.
+    A LazyFrame: nothing is read until the sample drops are applied and it is collected."""
+    pg = sessions.scan(gap_min, [
         "player_id", "session_id", "game_in_session", "session_n_games", "score", "pool",
         "time_control", "own_elo", "rating_diff", "end_utc", "session_start", "session_end",
         "is_tournament", "is_bot", "opp_is_bot"])
@@ -65,8 +66,9 @@ def player_games(gap_min):
         pre_elo=pl.col("own_elo"), post_elo=pl.col("own_elo") + pl.col("rating_diff"))
 
 
-def drop_steps(df, gap_min):
-    """The stop hazard's sample drops, in order, printing how many each removes."""
+def drop_steps(df, gap_min, count=False):
+    """The stop hazard's sample drops, in order, printing how many each removes. Takes and
+    returns a LazyFrame (with count=True also the number of rows kept)."""
     gap = timedelta(minutes=gap_min)
     steps = [
         ("tournament / arena / swiss game", pl.col("is_tournament")),
@@ -79,13 +81,8 @@ def drop_steps(df, gap_min):
         (f"last game ends within {gap_min} min of the end of the data (right-censored)",
          (pl.col("stop") == 1) & (pl.col("end_utc") > build_panel.DATA_END - gap)),
     ]
-    print(f"\nplayer-games: {df.height:,}")
-    for why, cond in steps:
-        n = df.height
-        df = df.filter(~cond.fill_null(False))
-        print(f"  dropped {n - df.height:>11,}  {why}")
-    print(f"  kept    {df.height:>11,}")
-    return df
+    df, kept = sessions.drop_lazy(df, steps)
+    return (df, kept) if count else df
 
 
 def add_window(df):
@@ -93,6 +90,14 @@ def add_window(df):
     r = ((pl.col("post_elo") + HALF) // 100) * 100
     return df.with_columns(R=r, d=pl.col("post_elo") - r).filter(
         pl.col("R").is_in(ROUNDS) & pl.col("pool").is_in(POOLS))
+
+
+def window_sample(gap_min):
+    """The stop-hazard sample inside a window around some R, read into memory: only the
+    kept rows, and only the columns the analyses use."""
+    return add_window(drop_steps(player_games(gap_min), gap_min)).select(
+        "player_id", "session_id", "game_in_session", "stop", "score", "pool", "max_min",
+        "pre_elo", "post_elo", "R", "d").collect(engine="streaming")
 
 
 def drop_singletons(df):
@@ -194,14 +199,14 @@ def persistence_episodes(gap_min, X, offset=50):
     session, per pool and threshold T, landing 1 ... X below T; reached, games after, gap,
     entry type, own level, max minutes and its log (m_all, m_pool). offset = placebo T - R (50 main)."""
     print(f"Building sessions (break > {gap_min} min ends a session) ...", flush=True)
-    g = drop_steps(player_games(gap_min), gap_min)
-    n = g.height
+    g, n = drop_steps(player_games(gap_min), gap_min, count=True)
     g = g.filter(pl.col("pool").is_in(POOLS) & (
         pl.col("session_end") <= build_panel.DATA_END - timedelta(minutes=gap_min)))
+    g = g.select("player_id", "session_id", "pool", "game_in_session", "max_min",
+                 pl.col("pre_elo").cast(pl.Int32), pl.col("post_elo").cast(pl.Int32)
+                 ).collect(engine="streaming")
     print(f"  dropped {n - g.height:,} games in sessions cut off by the end of the data "
           "(or in no rated pool)")
-    g = g.select("player_id", "session_id", "pool", "game_in_session", "max_min",
-                 pl.col("pre_elo").cast(pl.Int32), pl.col("post_elo").cast(pl.Int32))
     g = g.with_columns(own_mean=pl.col("pre_elo").mean().over(["player_id", "pool"]))
 
     post = pl.col("post_elo")
